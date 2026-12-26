@@ -1,5 +1,13 @@
 # Welcome to your Expo app 👋
 
+## Clerk users and Neon
+
+The PostgreSQL `users` table stores each Clerk user by Clerk's stable user ID. Apply the schema with `npm run db:migrate` after setting `DATABASE_URL` in `.env`.
+
+To keep it in sync, configure a Clerk webhook to send `user.created`, `user.updated`, and `user.deleted` events to `/api/webhooks/clerk` on the deployed Expo server. Set its signing secret as `CLERK_WEBHOOK_SIGNING_SECRET`. The webhook verifies Clerk's signature before writing to Neon; user creation and updates are idempotent.
+
+The Expo API route needs a deployed server origin. The mobile app does not connect directly to Neon.
+
 This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 
 ## Get started
