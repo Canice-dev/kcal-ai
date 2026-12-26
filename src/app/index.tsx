@@ -5,11 +5,11 @@ import {
   IconMail,
   IconX,
 } from "@tabler/icons-react-native";
-import { Image } from "expo-image";
 import * as AuthSession from "expo-auth-session";
-import * as WebBrowser from "expo-web-browser";
+import { Image } from "expo-image";
 import { Redirect, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import * as WebBrowser from "expo-web-browser";
 import { useColorScheme } from "nativewind";
 import { useEffect, useState } from "react";
 import {
@@ -73,9 +73,7 @@ export default function IndexScreen() {
     } catch (cause) {
       Alert.alert(
         "Google sign-in failed",
-        cause instanceof Error
-          ? cause.message
-          : "Please try again.",
+        cause instanceof Error ? cause.message : "Please try again.",
       );
     } finally {
       setPendingProvider(null);
@@ -124,7 +122,7 @@ export default function IndexScreen() {
           </Text>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push("/(auth)")}
+            onPress={() => router.push("/(onboarding)/index")}
             className="min-h-[46px] items-center justify-center rounded-full bg-primary shadow-md active:opacity-80"
             style={{ elevation: 3 }}
           >
