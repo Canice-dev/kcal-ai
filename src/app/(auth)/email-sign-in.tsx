@@ -1,19 +1,23 @@
 import { useSignIn } from "@clerk/expo";
+import { IconArrowLeft } from "@tabler/icons-react-native";
 import { Link, router } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useColorScheme } from "nativewind";
 import { useState } from "react";
-import { Text } from "react-native";
 import {
-  AuthButton,
-  AuthError,
-  AuthField,
-  AuthFooter,
-  AuthScreen,
-  AuthTitle,
-  authStyles,
-} from "../../components/auth-ui";
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { FloatingLabelInput } from "../../components/FloatingLabelInput";
 
 export default function EmailSignInScreen() {
   const { signIn, fetchStatus } = useSignIn();
+  const { colorScheme } = useColorScheme();
+  const foregroundColor = colorScheme === "dark" ? "#F7F6FA" : "#111013";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -33,7 +37,10 @@ export default function EmailSignInScreen() {
   const submit = async () => {
     setError("");
     try {
-      const result = await signIn.password({ emailAddress: email.trim(), password });
+      const result = await signIn.password({
+        emailAddress: email.trim(),
+        password,
+      });
       if (result.error) {
         setError(result.error.message);
         return;
@@ -52,7 +59,9 @@ export default function EmailSignInScreen() {
         return;
       }
       if (signIn.status === "needs_second_factor") {
-        const emailCode = signIn.supportedSecondFactors.find((factor) => factor.strategy === "email_code");
+        const emailCode = signIn.supportedSecondFactors.find(
+          (factor) => factor.strategy === "email_code",
+        );
         if (emailCode) {
           const sent = await signIn.mfa.sendEmailCode();
           if (sent.error) {
@@ -61,13 +70,21 @@ export default function EmailSignInScreen() {
           }
           setIsVerifying(true);
         } else {
-          setError("This account needs another verification method. Contact support for help signing in.");
+          setError(
+            "This account needs another verification method. Contact support for help signing in.",
+          );
         }
         return;
       }
-      setError("Sign-in needs another step. Please try again or contact support.");
+      setError(
+        "Sign-in needs another step. Please try again or contact support.",
+      );
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not sign in. Try again.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not sign in. Try again.",
+      );
     }
   };
 
@@ -82,63 +99,124 @@ export default function EmailSignInScreen() {
       if (signIn.status === "complete") await finishSignIn();
       else setError("That code did not complete sign-in. Try again.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not verify that code. Try again.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not verify that code. Try again.",
+      );
     }
   };
 
+  const actionDisabled = isVerifying
+    ? busy || !code.trim()
+    : busy || !email.trim() || !password;
+
   return (
-    <AuthScreen>
-      <AuthTitle
-        title={isVerifying ? "Verify it’s you" : "Welcome back"}
-        subtitle={isVerifying ? `Enter the code sent to ${email.trim()}.` : "Sign in to continue to your account."}
-      />
-      {isVerifying ? (
-        <>
-          <AuthField
-            label="Email verification code"
-            value={code}
-            onChangeText={setCode}
-            placeholder="Enter code"
-            keyboardType="number-pad"
-            autoComplete="one-time-code"
-            textContentType="oneTimeCode"
-          />
-          <AuthError message={error} />
-          <AuthButton title={busy ? "Verifying…" : "Verify and sign in"} onPress={verifyEmailCode} disabled={busy || !code.trim()} />
-        </>
-      ) : (
-        <>
-          <AuthField
-            label="Email"
-            value={email}
-            onChangeText={setEmail}
-            placeholder="you@example.com"
-            autoCapitalize="none"
-            autoComplete="email"
-            keyboardType="email-address"
-            textContentType="emailAddress"
-            returnKeyType="next"
-          />
-          <AuthField
-            label="Password"
-            value={password}
-            onChangeText={setPassword}
-            placeholder="Your password"
-            secureTextEntry
-            autoCapitalize="none"
-            autoComplete="current-password"
-            textContentType="password"
-            returnKeyType="done"
-            onSubmitEditing={submit}
-          />
-          <AuthError message={error} />
-          <AuthButton title={busy ? "Signing in…" : "Sign in"} onPress={submit} disabled={busy || !email.trim() || !password} />
-          <AuthFooter>
-            <Text style={authStyles.footerText}>New to Kcal AI?</Text>
-            <Link href="/(auth)/email-sign-up" style={authStyles.link}>Create account</Link>
-          </AuthFooter>
-        </>
-      )}
-    </AuthScreen>
+    <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
+      <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
+      <KeyboardAvoidingView className="flex-1" behavior="padding">
+        <View className="flex-1 bg-background">
+          <ScrollView
+            className="flex-1"
+            contentContainerClassName="grow px-5 pb-6 pt-4"
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+          >
+            <Pressable
+              accessibilityLabel="Go back"
+              accessibilityRole="button"
+              onPress={() => router.back()}
+              className="h-12 w-12 items-center justify-center rounded-full bg-secondary active:opacity-70"
+            >
+              <IconArrowLeft color={foregroundColor} />
+            </Pressable>
+
+            <Text className="mb-6 mt-14 text-[32px] font-bold tracking-[-0.8px] text-foreground">
+              {isVerifying ? "Verify it’s you" : "Sign in"}
+            </Text>
+
+            {isVerifying ? (
+              <FloatingLabelInput
+                label="Email verification code"
+                value={code}
+                onChangeText={setCode}
+                keyboardType="number-pad"
+                autoComplete="one-time-code"
+                textContentType="oneTimeCode"
+              />
+            ) : (
+              <>
+                <FloatingLabelInput
+                  label="Email"
+                  value={email}
+                  onChangeText={setEmail}
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  keyboardType="email-address"
+                  textContentType="emailAddress"
+                  returnKeyType="next"
+                />
+                <FloatingLabelInput
+                  label="Password"
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoComplete="current-password"
+                  textContentType="password"
+                  returnKeyType="done"
+                  onSubmitEditing={submit}
+                />
+              </>
+            )}
+
+            {error ? (
+              <Text
+                accessibilityRole="alert"
+                className="mt-1 text-[13px] leading-5 text-destructive"
+              >
+                {error}
+              </Text>
+            ) : null}
+            {!isVerifying && (
+              <View className="mt-1 flex-row items-center justify-center gap-1">
+                <Text className="text-base leading-6 text-card-foreground">
+                  Don&apos;t have an account?
+                </Text>
+                <Text className="text-base font-bold text-foreground">
+                  <Link
+                    href="/(auth)/email-sign-up"
+                    className="text-base font-bold text-foreground"
+                  >
+                    Sign Up
+                  </Link>
+                </Text>
+              </View>
+            )}
+          </ScrollView>
+
+          <View className="bg-background px-5 pb-3 pt-3 shadow-lg">
+            <Pressable
+              accessibilityRole="button"
+              disabled={actionDisabled}
+              onPress={isVerifying ? verifyEmailCode : submit}
+              className={`min-h-[46px] items-center justify-center rounded-full bg-foreground active:opacity-80 ${
+                actionDisabled ? "opacity-55" : ""
+              }`}
+            >
+              <Text className="text-[17px] font-bold text-background">
+                {isVerifying
+                  ? busy
+                    ? "Verifying…"
+                    : "Verify and sign in"
+                  : busy
+                    ? "Signing in…"
+                    : "Sign in"}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

@@ -6,6 +6,7 @@ import {
 } from "@tabler/icons-react-native";
 import { Image } from "expo-image";
 import { Redirect, router } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useColorScheme } from "nativewind";
 import { useState } from "react";
 import {
@@ -45,6 +46,7 @@ export default function IndexScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
+      <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
       <View className="flex-1 px-6">
         <View
           className="min-h-0 flex-1 items-center justify-start"
@@ -71,7 +73,7 @@ export default function IndexScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push("/(auth)/email-sign-up")}
-            className="min-h-[53px] items-center justify-center rounded-full bg-primary shadow-md active:opacity-80"
+            className="min-h-[46px] items-center justify-center rounded-full bg-primary shadow-md active:opacity-80"
             style={{ elevation: 3 }}
           >
             <Text className="text-lg font-semibold text-primary-foreground">
