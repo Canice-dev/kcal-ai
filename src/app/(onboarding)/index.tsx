@@ -29,7 +29,7 @@ export default function OnboardingIndexScreen() {
   return (
     <OnboardingFrame
       onContinue={() => router.push("/(onboarding)/step-2")}
-      progress={0.25}
+      progress={0.2}
       continueDisabled={selectedGoal === null}
     >
       <OnboardingTitle subtitle="This helps us generate a plan for your calorie intake.">
