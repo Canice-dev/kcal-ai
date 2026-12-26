@@ -1,5 +1,5 @@
 import { useSignIn } from "@clerk/expo";
-import { IconArrowLeft } from "@tabler/icons-react-native";
+import { IconArrowLeft, IconMailCheck } from "@tabler/icons-react-native";
 import { Link, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme } from "nativewind";
@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FloatingLabelInput } from "../../components/FloatingLabelInput";
+import { OtpInput } from "../../components/OtpInput";
 
 export default function EmailSignInScreen() {
   const { signIn, fetchStatus } = useSignIn();
@@ -107,6 +108,18 @@ export default function EmailSignInScreen() {
     }
   };
 
+  const resendCode = async () => {
+    setError("");
+    try {
+      const result = await signIn.mfa.sendEmailCode();
+      if (result.error) setError(result.error.message);
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Could not resend the code. Try again.",
+      );
+    }
+  };
+
   const actionDisabled = isVerifying
     ? busy || !code.trim()
     : busy || !email.trim() || !password;
@@ -131,21 +144,39 @@ export default function EmailSignInScreen() {
               <IconArrowLeft color={foregroundColor} />
             </Pressable>
 
-            <Text className="mb-6 mt-14 text-[32px] font-bold tracking-[-0.8px] text-foreground">
-              {isVerifying ? "Verify it’s you" : "Sign in"}
-            </Text>
-
             {isVerifying ? (
-              <FloatingLabelInput
-                label="Email verification code"
-                value={code}
-                onChangeText={setCode}
-                keyboardType="number-pad"
-                autoComplete="one-time-code"
-                textContentType="oneTimeCode"
-              />
+              <View className="mt-10 items-center px-1">
+                <View className="mb-5 h-20 w-20 items-center justify-center rounded-full bg-secondary">
+                  <IconMailCheck size={38} stroke={2} color={foregroundColor} />
+                </View>
+                <Text className="mb-2 text-2xl font-bold text-foreground">
+                  Enter OTP
+                </Text>
+                <Text className="text-center text-base leading-6 text-muted-foreground">
+                  We have sent a 6-digit OTP to
+                </Text>
+                <Text className="text-center text-base font-semibold text-foreground">
+                  {email.trim()}
+                </Text>
+                <View className="mt-8 w-full">
+                  <OtpInput value={code} onChangeText={setCode} />
+                </View>
+                <View className="mt-4 flex-row items-center justify-center gap-1">
+                  <Text className="text-sm text-muted-foreground">
+                    Didn&apos;t receive the code?
+                  </Text>
+                  <Pressable onPress={resendCode} hitSlop={8}>
+                    <Text className="text-sm font-bold text-foreground">
+                      Resend
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
             ) : (
               <>
+                <Text className="mb-6 mt-14 text-[32px] font-bold tracking-[-0.8px] text-foreground">
+                  Sign in
+                </Text>
                 <FloatingLabelInput
                   label="Email"
                   value={email}
@@ -208,7 +239,7 @@ export default function EmailSignInScreen() {
                 {isVerifying
                   ? busy
                     ? "Verifying…"
-                    : "Verify and sign in"
+                  : "Verify"
                   : busy
                     ? "Signing in…"
                     : "Sign in"}

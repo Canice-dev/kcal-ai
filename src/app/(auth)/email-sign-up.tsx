@@ -1,19 +1,24 @@
 import { useSignUp } from "@clerk/expo";
+import { IconArrowLeft, IconMailCheck } from "@tabler/icons-react-native";
 import { Link, router } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useColorScheme } from "nativewind";
 import { useState } from "react";
-import { Text, View } from "react-native";
 import {
-  AuthButton,
-  AuthError,
-  AuthField,
-  AuthFooter,
-  AuthScreen,
-  AuthTitle,
-  authStyles,
-} from "../../components/auth-ui";
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { FloatingLabelInput } from "../../components/FloatingLabelInput";
+import { OtpInput } from "../../components/OtpInput";
 
 export default function EmailSignUpScreen() {
   const { signUp, fetchStatus } = useSignUp();
+  const { colorScheme } = useColorScheme();
+  const foregroundColor = colorScheme === "dark" ? "#F7F6FA" : "#111013";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -41,20 +46,28 @@ export default function EmailSignUpScreen() {
       }
       setIsVerifying(true);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not start signup. Try again.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not start signup. Try again.",
+      );
     }
   };
 
   const verifyEmail = async () => {
     setError("");
     try {
-      const result = await signUp.verifications.verifyEmailCode({ code: code.trim() });
+      const result = await signUp.verifications.verifyEmailCode({
+        code: code.trim(),
+      });
       if (result.error) {
         setError(result.error.message);
         return;
       }
       if (signUp.status !== "complete") {
-        setError("Signup still needs more information. Check your Clerk sign-up settings.");
+        setError(
+          "Signup still needs more information. Check your Clerk sign-up settings.",
+        );
         return;
       }
       const finalized = await signUp.finalize();
@@ -64,7 +77,11 @@ export default function EmailSignUpScreen() {
       }
       router.replace("/home");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not verify that code. Try again.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not verify that code. Try again.",
+      );
     }
   };
 
@@ -74,81 +91,145 @@ export default function EmailSignUpScreen() {
     if (result.error) setError(result.error.message);
   };
 
-  return (
-    <AuthScreen>
-      <AuthTitle
-        title={isVerifying ? "Check your email" : "Create your account"}
-        subtitle={
-          isVerifying
-            ? `Enter the verification code we sent to ${email.trim()}.`
-            : "Track your nutrition with a simple daily routine."
-        }
-      />
+  const actionDisabled = isVerifying
+    ? busy || !code.trim()
+    : busy || !name.trim() || !email.trim() || !password;
 
-      {isVerifying ? (
-        <>
-          <AuthField
-            label="Email verification code"
-            value={code}
-            onChangeText={setCode}
-            placeholder="Enter code"
-            keyboardType="number-pad"
-            autoComplete="one-time-code"
-            textContentType="oneTimeCode"
-          />
-          <AuthError message={error} />
-          <AuthButton title={busy ? "Verifying…" : "Verify email"} onPress={verifyEmail} disabled={busy || !code.trim()} />
-          <Text style={authStyles.helper}>The code may take a moment to arrive. Check your spam folder too.</Text>
-          <Text onPress={resendCode} style={[authStyles.link, authStyles.resend]}>Send a new code</Text>
-        </>
-      ) : (
-        <>
-          <AuthField
-            label="Name"
-            value={name}
-            onChangeText={setName}
-            placeholder="Your name"
-            autoCapitalize="words"
-            autoComplete="name"
-            textContentType="name"
-            returnKeyType="next"
-          />
-          <AuthField
-            label="Email"
-            value={email}
-            onChangeText={setEmail}
-            placeholder="you@example.com"
-            autoCapitalize="none"
-            autoComplete="email"
-            keyboardType="email-address"
-            textContentType="emailAddress"
-            returnKeyType="next"
-          />
-          <AuthField
-            label="Password"
-            value={password}
-            onChangeText={setPassword}
-            placeholder="Create a password"
-            secureTextEntry
-            autoCapitalize="none"
-            autoComplete="new-password"
-            textContentType="newPassword"
-            returnKeyType="done"
-            onSubmitEditing={startSignUp}
-          />
-          <AuthError message={error} />
-          <AuthButton
-            title={busy ? "Creating account…" : "Create account"}
-            onPress={startSignUp}
-            disabled={busy || !name.trim() || !email.trim() || !password}
-          />
-          <AuthFooter>
-            <Text style={authStyles.footerText}>Already have an account?</Text>
-            <Link href="/(auth)/email-sign-in" style={authStyles.link}>Sign in</Link>
-          </AuthFooter>
-        </>
-      )}
-      <View />
-    </AuthScreen>
+  return (
+    <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
+      <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
+      <KeyboardAvoidingView className="flex-1" behavior="padding">
+        <View className="flex-1 bg-background">
+          <ScrollView
+            className="flex-1"
+            contentContainerClassName="grow px-5 pb-6 pt-4"
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+          >
+            <Pressable
+              accessibilityLabel="Go back"
+              accessibilityRole="button"
+              onPress={() => router.back()}
+              className="h-12 w-12 items-center justify-center rounded-full bg-secondary active:opacity-70"
+            >
+              <IconArrowLeft color={foregroundColor} />
+            </Pressable>
+
+            {isVerifying ? (
+              <View className="mt-10 items-center px-1">
+                <View className="mb-5 h-24 w-24 items-center justify-center rounded-full bg-secondary">
+                  <IconMailCheck size={45} color={foregroundColor} />
+                </View>
+                <Text className="mb-2 text-2xl font-bold text-foreground">
+                  Enter OTP
+                </Text>
+                <Text className="text-center text-base leading-6 text-muted-foreground">
+                  We have sent a 6-digit OTP to
+                </Text>
+                <Text className="text-center text-base font-semibold text-foreground">
+                  {email.trim()}
+                </Text>
+                <View className="mt-8 w-full">
+                  <OtpInput value={code} onChangeText={setCode} />
+                </View>
+                <View className="mt-4 flex-row items-center justify-center gap-1">
+                  <Text className="text-base text-muted-foreground">
+                    Didn&apos;t receive the code?
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={resendCode}
+                    hitSlop={8}
+                  >
+                    <Text className="text-base font-bold text-foreground">
+                      Resend
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : (
+              <>
+                <Text className="mb-6 mt-14 text-[32px] font-bold tracking-[-0.8px] text-foreground">
+                  Create account
+                </Text>
+                <FloatingLabelInput
+                  label="Name"
+                  value={name}
+                  onChangeText={setName}
+                  autoCapitalize="words"
+                  autoComplete="name"
+                  textContentType="name"
+                  returnKeyType="next"
+                />
+                <FloatingLabelInput
+                  label="Email"
+                  value={email}
+                  onChangeText={setEmail}
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  keyboardType="email-address"
+                  textContentType="emailAddress"
+                  returnKeyType="next"
+                />
+                <FloatingLabelInput
+                  label="Password"
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoComplete="new-password"
+                  textContentType="newPassword"
+                  returnKeyType="done"
+                  onSubmitEditing={startSignUp}
+                />
+              </>
+            )}
+
+            {error ? (
+              <Text
+                accessibilityRole="alert"
+                className="mt-1 text-[13px] leading-5 text-destructive"
+              >
+                {error}
+              </Text>
+            ) : null}
+            {!isVerifying && (
+              <View className="mt-1 flex-row items-center justify-center gap-1">
+                <Text className="text-base leading-6 text-card-foreground">
+                  Already have an account?
+                </Text>
+                <Link
+                  href="/(auth)/email-sign-in"
+                  className="text-base font-bold text-foreground"
+                >
+                  Sign in
+                </Link>
+              </View>
+            )}
+          </ScrollView>
+
+          <View className="bg-background px-5 pb-3 pt-3 shadow-lg">
+            <Pressable
+              accessibilityRole="button"
+              disabled={actionDisabled}
+              onPress={isVerifying ? verifyEmail : startSignUp}
+              className={`min-h-[46px] items-center justify-center rounded-full bg-foreground active:opacity-80 ${
+                actionDisabled ? "opacity-55" : ""
+              }`}
+            >
+              <Text className="text-[17px] font-bold text-background">
+                {isVerifying
+                  ? busy
+                    ? "Verifying…"
+                    : "Verify"
+                  : busy
+                    ? "Creating account…"
+                    : "Create account"}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
