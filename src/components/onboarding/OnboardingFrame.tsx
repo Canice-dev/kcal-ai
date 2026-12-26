@@ -35,7 +35,7 @@ export function OnboardingFrame({
   const insets = useSafeAreaInsets();
   const isDark = colorScheme === "dark";
   const safeProgress = Math.max(0, Math.min(progress, 1));
-  const totalSteps = 5;
+  const totalSteps = 6;
   const completedSteps = Math.round(safeProgress * totalSteps);
   const content = (
     <>

@@ -11,7 +11,7 @@ import {
   OnboardingTitle,
 } from "../../components/onboarding/OnboardingFrame";
 
-const sexOptions = ["Male", "Female", "Other"] as const;
+const sexOptions = ["Male", "Female", "Others"] as const;
 type Sex = (typeof sexOptions)[number];
 
 export default function SexScreen() {
@@ -19,8 +19,8 @@ export default function SexScreen() {
 
   return (
     <OnboardingFrame
-      onContinue={() => router.push("/(auth)/email-sign-up")}
-      progress={1}
+      onContinue={() => router.push("/(onboarding)/step-6")}
+      progress={5 / 6}
       continueDisabled={selectedSex === null}
     >
       <OnboardingTitle subtitle="We use this to make your daily calorie estimate more accurate.">

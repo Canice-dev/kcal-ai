@@ -166,7 +166,7 @@ export default function HeightScreen() {
   return (
     <OnboardingFrame
       onContinue={() => router.push("/(onboarding)/step-4")}
-      progress={0.6}
+      progress={3 / 6}
       scrollable={false}
     >
       <OnboardingTitle subtitle="This will be used to calculate your daily nutrition goals.">
