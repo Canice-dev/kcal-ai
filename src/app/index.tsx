@@ -122,7 +122,7 @@ export default function IndexScreen() {
           </Text>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push("/(onboarding)/index")}
+            onPress={() => router.push("/(onboarding)")}
             className="min-h-[46px] items-center justify-center rounded-full bg-primary shadow-md active:opacity-80"
             style={{ elevation: 3 }}
           >

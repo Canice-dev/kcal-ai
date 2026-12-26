@@ -20,6 +20,7 @@ type OnboardingFrameProps = {
   onContinue: () => void;
   progress: number;
   continueDisabled?: boolean;
+  scrollable?: boolean;
 };
 
 export function OnboardingFrame({
@@ -27,6 +28,7 @@ export function OnboardingFrame({
   onContinue,
   progress,
   continueDisabled = false,
+  scrollable = true,
 }: OnboardingFrameProps) {
   const { colorScheme } = useColorScheme();
   const { width } = useWindowDimensions();
@@ -35,59 +37,68 @@ export function OnboardingFrame({
   const safeProgress = Math.max(0, Math.min(progress, 1));
   const totalSteps = 4;
   const completedSteps = Math.round(safeProgress * totalSteps);
+  const content = (
+    <>
+      <View className="flex-row items-center gap-4">
+        <Pressable
+          accessibilityLabel="Go back"
+          accessibilityRole="button"
+          className="h-12 w-12 items-center justify-center rounded-full bg-secondary"
+          onPress={() => router.back()}
+        >
+          <IconArrowLeft
+            className="text-foreground"
+            size={24}
+            strokeWidth={2.2}
+          />
+        </Pressable>
+
+        <View
+          accessibilityLabel={`Onboarding progress ${Math.round(safeProgress * 100)} percent`}
+          accessibilityRole="progressbar"
+          className="h-[5px] flex-1 flex-row gap-2"
+        >
+          {Array.from({ length: totalSteps }, (_, index) => (
+            <View
+              key={index}
+              className={`h-full flex-1 rounded-full ${index < completedSteps ? "bg-foreground" : "bg-border"}`}
+            />
+          ))}
+        </View>
+      </View>
+
+      <View
+        className="mt-7 flex-1"
+        style={{
+          maxWidth: 560,
+          width: "100%",
+          alignSelf: "center",
+        }}
+      >
+        {children}
+      </View>
+    </>
+  );
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
       <StatusBar style={isDark ? "light" : "dark"} />
-      <ScrollView
-        contentContainerStyle={{
-          flexGrow: 1,
-          paddingHorizontal: 24,
-          paddingTop: 16,
-          paddingBottom: 20,
-        }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <View className="flex-row items-center gap-4">
-          <Pressable
-            accessibilityLabel="Go back"
-            accessibilityRole="button"
-            className="h-12 w-12 items-center justify-center rounded-full bg-secondary"
-            onPress={() => router.back()}
-          >
-            <IconArrowLeft
-              className="text-foreground"
-              size={24}
-              strokeWidth={2.2}
-            />
-          </Pressable>
-
-          <View
-            accessibilityLabel={`Onboarding progress ${Math.round(safeProgress * 100)} percent`}
-            accessibilityRole="progressbar"
-            className="h-[5px] flex-1 flex-row gap-2"
-          >
-            {Array.from({ length: totalSteps }, (_, index) => (
-              <View
-                key={index}
-                className={`h-full flex-1 rounded-full ${index < completedSteps ? "bg-foreground" : "bg-border"}`}
-              />
-            ))}
-          </View>
-        </View>
-
-        <View
-          className="mt-7 flex-1"
-          style={{
-            maxWidth: 560,
-            width: "100%",
-            alignSelf: "center",
+      {scrollable ? (
+        <ScrollView
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingHorizontal: 24,
+            paddingTop: 16,
+            paddingBottom: 20,
           }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          {children}
-        </View>
-      </ScrollView>
+          {content}
+        </ScrollView>
+      ) : (
+        <View className="flex-1 px-6 pb-5 pt-4">{content}</View>
+      )}
 
       <View
         className="border-t border-border bg-background px-6 pt-4"
