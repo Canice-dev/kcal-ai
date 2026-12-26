@@ -148,7 +148,7 @@ export default function WeightScreen() {
   return (
     <OnboardingFrame
       onContinue={() => router.push("/(onboarding)/step-3")}
-      progress={2 / 6}
+      progress={2 / 7}
     >
       <OnboardingTitle subtitle="This will be used to calculate your daily nutrition goals.">
         What is your weight?

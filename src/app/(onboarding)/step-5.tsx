@@ -20,7 +20,7 @@ export default function SexScreen() {
   return (
     <OnboardingFrame
       onContinue={() => router.push("/(onboarding)/step-6")}
-      progress={5 / 6}
+      progress={5 / 7}
       continueDisabled={selectedSex === null}
     >
       <OnboardingTitle subtitle="We use this to make your daily calorie estimate more accurate.">

@@ -54,7 +54,7 @@ export default function AgeScreen() {
   return (
     <OnboardingFrame
       onContinue={() => router.push("/(onboarding)/step-5")}
-      progress={4 / 6}
+      progress={4 / 7}
       scrollable={false}
     >
       <OnboardingTitle subtitle="Your age helps us estimate your daily calorie needs.">

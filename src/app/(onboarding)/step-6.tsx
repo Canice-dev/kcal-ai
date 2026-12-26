@@ -112,8 +112,8 @@ export default function ActivityAndPaceScreen() {
 
   return (
     <OnboardingFrame
-      onContinue={() => router.push("/(auth)/email-sign-up")}
-      progress={1}
+      onContinue={() => router.push("/(onboarding)/step-7")}
+      progress={6 / 7}
       continueDisabled={activity === null || pace === null}
     >
       <OnboardingTitle subtitle="A couple of choices help us tailor your daily calorie target.">
