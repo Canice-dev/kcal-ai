@@ -13,14 +13,15 @@ export type ClerkUserForSync = {
 
 /** Upsert a user from a trusted Clerk webhook or another verified server call. */
 export async function syncClerkUser(clerkUser: ClerkUserForSync) {
-  const primaryEmail = clerkUser.email_addresses?.find(
+  const email = clerkUser.email_addresses?.find(
     ({ id }) => id === clerkUser.primary_email_address_id,
   )?.email_address;
+
   await db
     .insert(users)
     .values({
       clerkUserId: clerkUser.id,
-      email: primaryEmail ?? null,
+      email: email ?? null,
       name: clerkUser.name ?? null,
       imageUrl: clerkUser.image_url ?? null,
       clerkCreatedAt: clerkUser.created_at
@@ -30,7 +31,7 @@ export async function syncClerkUser(clerkUser: ClerkUserForSync) {
     .onConflictDoUpdate({
       target: users.clerkUserId,
       set: {
-        email: primaryEmail ?? null,
+        email: email ?? null,
         name: clerkUser.name ?? null,
         imageUrl: clerkUser.image_url ?? null,
         clerkCreatedAt: clerkUser.created_at
