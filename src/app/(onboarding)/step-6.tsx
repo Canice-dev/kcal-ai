@@ -6,7 +6,7 @@ import {
   IconRun,
   IconScale,
 } from "@tabler/icons-react-native";
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
@@ -112,7 +112,9 @@ export default function ActivityAndPaceScreen() {
 
   return (
     <OnboardingFrame
-      onContinue={() => router.push("/(onboarding)/step-7")}
+      onContinue={() =>
+        router.push("/(onboarding)/generating-plan" as Href)
+      }
       progress={6 / 7}
       continueDisabled={activity === null || pace === null}
     >
