@@ -13,6 +13,7 @@ import {
   OnboardingFrame,
   OnboardingTitle,
 } from "../../components/onboarding/OnboardingFrame";
+import { useOnboarding } from "../../components/onboarding/OnboardingContext";
 
 type WeightUnit = "kg" | "lbs";
 
@@ -54,13 +55,14 @@ function getTickLayout(_: ArrayLike<number> | null | undefined, index: number) {
 }
 
 export default function WeightScreen() {
+  const { weightKg, setWeightKg } = useOnboarding();
   const { width } = useWindowDimensions();
   const listRef = useRef<FlatList<number>>(null);
   const hasPositionedRuler = useRef(false);
   const [unit, setUnit] = useState<WeightUnit>("kg");
-  const [tickIndex, setTickIndex] = useState(() => getTickIndex("kg", 70));
+  const [tickIndex, setTickIndex] = useState(() => getTickIndex("kg", weightKg));
   const [initialTickIndex, setInitialTickIndex] = useState(() =>
-    getTickIndex("kg", 70),
+    getTickIndex("kg", weightKg),
   );
   const [isRulerReady, setIsRulerReady] = useState(false);
   const [scaleWidth, setScaleWidth] = useState(width - 48);
@@ -80,6 +82,7 @@ export default function WeightScreen() {
   );
   const selectedValue = getTickValue(unit, tickIndex);
   const formattedWeight = selectedValue.toFixed(1);
+  const selectedWeightKg = unit === "kg" ? selectedValue : selectedValue / KG_TO_LB;
 
   const changeUnit = (nextUnit: WeightUnit) => {
     if (nextUnit === unit) return;
@@ -147,7 +150,10 @@ export default function WeightScreen() {
 
   return (
     <OnboardingFrame
-      onContinue={() => router.push("/(onboarding)/step-3")}
+      onContinue={() => {
+        setWeightKg(selectedWeightKg);
+        router.push("/(onboarding)/step-3");
+      }}
       progress={2 / 7}
     >
       <OnboardingTitle subtitle="This will be used to calculate your daily nutrition goals.">

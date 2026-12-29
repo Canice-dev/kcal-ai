@@ -1,17 +1,14 @@
-import { useAuth, useSSO } from "@clerk/expo";
-import type { OAuthStrategy } from "@clerk/expo/types";
+import { useAuth } from "@clerk/expo";
 import {
   IconBrandAppleFilled,
   IconMail,
   IconX,
 } from "@tabler/icons-react-native";
-import * as AuthSession from "expo-auth-session";
 import { Image } from "expo-image";
-import { Redirect, router } from "expo-router";
+import { Redirect, router, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import * as WebBrowser from "expo-web-browser";
 import { useColorScheme } from "nativewind";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -24,60 +21,19 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-WebBrowser.maybeCompleteAuthSession();
-
 export default function IndexScreen() {
   const { isLoaded, isSignedIn } = useAuth();
-  const { startSSOFlow } = useSSO();
   const { colorScheme } = useColorScheme();
   const { width, height } = useWindowDimensions();
   const [isSignInModalVisible, setIsSignInModalVisible] = useState(false);
-  const [pendingProvider, setPendingProvider] = useState<OAuthStrategy | null>(
-    null,
-  );
   const iconColor = colorScheme === "dark" ? "#F7F6FA" : "#111013";
   const appleButtonColor = colorScheme === "dark" ? "#FFFFFF" : "#111013";
   const appleForegroundColor = colorScheme === "dark" ? "#111013" : "#FFFFFF";
-
-  useEffect(() => {
-    if (Platform.OS !== "android") return;
-    void WebBrowser.warmUpAsync();
-    return () => {
-      void WebBrowser.coolDownAsync();
-    };
-  }, []);
-
-  const signInWithGoogle = async () => {
-    setPendingProvider("oauth_google");
-    try {
-      const { createdSessionId, setActive } = await startSSOFlow({
-        strategy: "oauth_google",
-        ...(Platform.OS === "web"
-          ? {}
-          : {
-              redirectUrl: AuthSession.makeRedirectUri({ scheme: "kcalai" }),
-            }),
-      });
-
-      if (!createdSessionId || !setActive) {
-        Alert.alert(
-          "Sign-in incomplete",
-          "Clerk requires another sign-in step. Check the required sign-up fields or try email sign-in.",
-        );
-        return;
-      }
-
-      await setActive({ session: createdSessionId });
-      setIsSignInModalVisible(false);
-      router.replace("/home");
-    } catch (cause) {
-      Alert.alert(
-        "Google sign-in failed",
-        cause instanceof Error ? cause.message : "Please try again.",
-      );
-    } finally {
-      setPendingProvider(null);
-    }
+  const showComingSoon = (provider: "Google" | "Apple") => {
+    Alert.alert(
+      `${provider} sign-in coming soon`,
+      "For now, sign in with email.",
+    );
   };
 
   if (!isLoaded) {
@@ -88,7 +44,7 @@ export default function IndexScreen() {
     );
   }
 
-  if (isSignedIn) return <Redirect href="/home" />;
+  if (isSignedIn) return <Redirect href="/(tabs)" />;
 
   const phoneHeight = Math.min(height * 0.5, width * 1.24, height - 340);
   const phoneTopInset = Math.min(height * 0.045, 72);
@@ -122,7 +78,7 @@ export default function IndexScreen() {
           </Text>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push("/(onboarding)")}
+            onPress={() => router.push("/(onboarding)" as Href)}
             className="min-h-[46px] items-center justify-center rounded-full bg-primary shadow-md active:opacity-80"
             style={{ elevation: 3 }}
           >
@@ -177,36 +133,24 @@ export default function IndexScreen() {
             <View className="gap-4 px-6 pb-2 pt-9">
               <Pressable
                 accessibilityRole="button"
-                onPress={signInWithGoogle}
-                disabled={pendingProvider !== null}
+                onPress={() => showComingSoon("Google")}
                 className="min-h-[53px] flex-row items-center justify-center gap-4 rounded-full border border-border active:bg-secondary"
               >
-                {pendingProvider === "oauth_google" ? (
-                  <ActivityIndicator size="small" color={iconColor} />
-                ) : (
-                  <>
-                    <Image
-                      source={require("../../assets/images/google-g.svg")}
-                      contentFit="contain"
-                      style={{ width: 24, height: 24 }}
-                      accessibilityLabel="Google"
-                    />
-                    <Text className="text-[17px] font-medium text-card-foreground">
-                      Sign in with Google
-                    </Text>
-                  </>
-                )}
+                <Image
+                  source={require("../../assets/images/google-g.svg")}
+                  contentFit="contain"
+                  style={{ width: 24, height: 24 }}
+                  accessibilityLabel="Google"
+                />
+                <Text className="text-[17px] font-medium text-card-foreground">
+                  Sign in with Google
+                </Text>
               </Pressable>
 
               {Platform.OS !== "android" && (
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() =>
-                    Alert.alert(
-                      "Apple sign-in",
-                      "Connect Apple in your Clerk dashboard to enable this sign-in option.",
-                    )
-                  }
+                  onPress={() => showComingSoon("Apple")}
                   className="min-h-[53px] flex-row items-center justify-center gap-4 rounded-full active:opacity-80"
                   style={{ backgroundColor: appleButtonColor }}
                 >

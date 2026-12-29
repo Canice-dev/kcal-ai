@@ -1,6 +1,6 @@
-import { useSignIn } from "@clerk/expo";
+import { useAuth, useSignIn } from "@clerk/expo";
 import { IconArrowLeft, IconMailCheck } from "@tabler/icons-react-native";
-import { Link, router } from "expo-router";
+import { Link, router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme } from "nativewind";
 import { useState } from "react";
@@ -14,9 +14,15 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FloatingLabelInput } from "../../components/FloatingLabelInput";
 import { OtpInput } from "../../components/OtpInput";
+import { claimOnboardingSession } from "../../lib/onboarding";
 
 export default function EmailSignInScreen() {
+  const { getToken } = useAuth();
   const { signIn, fetchStatus } = useSignIn();
+  const params = useLocalSearchParams<{ sessionId?: string | string[] }>();
+  const sessionId = Array.isArray(params.sessionId)
+    ? params.sessionId[0]
+    : params.sessionId;
   const { colorScheme } = useColorScheme();
   const foregroundColor = colorScheme === "dark" ? "#F7F6FA" : "#111013";
   const [email, setEmail] = useState("");
@@ -32,7 +38,8 @@ export default function EmailSignInScreen() {
       setError(result.error.message);
       return;
     }
-    router.replace("/home");
+    await claimOnboardingSession(sessionId, getToken);
+    router.replace("/(tabs)");
   };
 
   const submit = async () => {
@@ -216,7 +223,10 @@ export default function EmailSignInScreen() {
                 </Text>
                 <Text className="text-base font-bold text-foreground">
                   <Link
-                    href="/(auth)/email-sign-up"
+                    href={{
+                      pathname: "/(auth)/email-sign-up",
+                      params: sessionId ? { sessionId } : {},
+                    }}
                     className="text-base font-bold text-foreground"
                   >
                     Sign Up

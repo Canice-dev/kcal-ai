@@ -12,6 +12,7 @@ import {
   OnboardingFrame,
   OnboardingTitle,
 } from "../../components/onboarding/OnboardingFrame";
+import { useOnboarding } from "../../components/onboarding/OnboardingContext";
 
 type HeightUnit = "ft, in" | "cm";
 
@@ -113,13 +114,15 @@ function WheelColumn({
 }
 
 export default function HeightScreen() {
+  const { heightCm, setHeightCm } = useOnboarding();
+  const initialTotalInches = Math.round(heightCm / INCH_TO_CM);
   const [unit, setUnit] = useState<HeightUnit>("ft, in");
-  const [feet, setFeet] = useState(5);
-  const [inches, setInches] = useState(6);
-  const [centimeters, setCentimeters] = useState(168);
-  const [initialFeet, setInitialFeet] = useState(5);
-  const [initialInches, setInitialInches] = useState(6);
-  const [initialCentimeters, setInitialCentimeters] = useState(168);
+  const [feet, setFeet] = useState(Math.floor(initialTotalInches / 12));
+  const [inches, setInches] = useState(initialTotalInches % 12);
+  const [centimeters, setCentimeters] = useState(Math.round(heightCm));
+  const [initialFeet, setInitialFeet] = useState(Math.floor(initialTotalInches / 12));
+  const [initialInches, setInitialInches] = useState(initialTotalInches % 12);
+  const [initialCentimeters, setInitialCentimeters] = useState(Math.round(heightCm));
   const totalInches = feet * INCHES_PER_FOOT + inches;
 
   const handleFeetIndexChange = useCallback((index: number) => {
@@ -165,7 +168,10 @@ export default function HeightScreen() {
 
   return (
     <OnboardingFrame
-      onContinue={() => router.push("/(onboarding)/step-4")}
+      onContinue={() => {
+        setHeightCm(unit === "cm" ? centimeters : totalInches * INCH_TO_CM);
+        router.push("/(onboarding)/step-4");
+      }}
       progress={3 / 7}
       scrollable={false}
     >

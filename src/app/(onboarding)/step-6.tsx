@@ -8,11 +8,12 @@ import {
 } from "@tabler/icons-react-native";
 import { router, type Href } from "expo-router";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import {
   OnboardingFrame,
   OnboardingTitle,
 } from "../../components/onboarding/OnboardingFrame";
+import { useOnboarding } from "../../components/onboarding/OnboardingContext";
 
 const activityOptions = [
   {
@@ -28,7 +29,7 @@ const activityOptions = [
     Icon: IconRun,
   },
   {
-    id: "very-active",
+    id: "very_active",
     label: "Very active",
     description: "Hard training or physically demanding work most days.",
     Icon: IconBarbell,
@@ -55,9 +56,6 @@ const paceOptions = [
     Icon: IconBolt,
   },
 ] as const;
-
-type Activity = (typeof activityOptions)[number]["id"];
-type Pace = (typeof paceOptions)[number]["id"];
 
 function SelectionCard({
   accessibilityLabel,
@@ -107,16 +105,59 @@ function SelectionCard({
 }
 
 export default function ActivityAndPaceScreen() {
-  const [activity, setActivity] = useState<Activity | null>(null);
-  const [pace, setPace] = useState<Pace | null>(null);
+  const {
+    goal,
+    weightKg,
+    heightCm,
+    age,
+    sex,
+    activityLevel,
+    setActivityLevel,
+    weightChangePace,
+    setWeightChangePace,
+  } = useOnboarding();
+  const [isSaving, setIsSaving] = useState(false);
+
+  const createSession = async () => {
+    if (!goal || !sex || !activityLevel || !weightChangePace || isSaving) return;
+    setIsSaving(true);
+    try {
+      const response = await fetch("/api/onboarding/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          goal,
+          weightKg,
+          heightCm,
+          age,
+          sex,
+          activityLevel,
+          weightChangePace,
+        }),
+      });
+      const result = (await response.json()) as { id?: string; error?: string };
+      if (!response.ok || !result.id) {
+        throw new Error(result.error ?? "Could not save your onboarding answers.");
+      }
+      router.push({
+        pathname: "/(onboarding)/generating-plan",
+        params: { sessionId: result.id },
+      } as unknown as Href);
+    } catch (error) {
+      Alert.alert(
+        "Could not start your plan",
+        error instanceof Error ? error.message : "Please try again.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <OnboardingFrame
-      onContinue={() =>
-        router.push("/(onboarding)/generating-plan" as Href)
-      }
+      onContinue={createSession}
       progress={6 / 7}
-      continueDisabled={activity === null || pace === null}
+      continueDisabled={!goal || !sex || !activityLevel || !weightChangePace || isSaving}
     >
       <OnboardingTitle subtitle="A couple of choices help us tailor your daily calorie target.">
         Activity and pace
@@ -136,10 +177,10 @@ export default function ActivityAndPaceScreen() {
               key={option.id}
               accessibilityLabel={`${option.label}. ${option.description}`}
               description={option.description}
-              isSelected={activity === option.id}
+              isSelected={activityLevel === option.id}
               label={option.label}
               Icon={option.Icon}
-              onPress={() => setActivity(option.id)}
+              onPress={() => setActivityLevel(option.id)}
             />
           ))}
         </View>
@@ -162,10 +203,10 @@ export default function ActivityAndPaceScreen() {
               key={option.id}
               accessibilityLabel={`${option.label}: ${option.rate}`}
               description={option.rate}
-              isSelected={pace === option.id}
+              isSelected={weightChangePace === option.id}
               label={option.label}
               Icon={option.Icon}
-              onPress={() => setPace(option.id)}
+              onPress={() => setWeightChangePace(option.id)}
             />
           ))}
         </View>

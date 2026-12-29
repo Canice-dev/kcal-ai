@@ -1,76 +1,221 @@
-import { IconCircleCheckFilled, IconHandFinger, IconHeartFilled } from "@tabler/icons-react-native";
-import { router } from "expo-router";
-import { Text, View, useWindowDimensions } from "react-native";
-import Svg, { Circle, Defs, LinearGradient, Stop } from "react-native-svg";
-import { OnboardingFrame } from "../../components/onboarding/OnboardingFrame";
+import { IconCheck } from "@tabler/icons-react-native";
+import { router, useLocalSearchParams, type Href } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-function PlanIllustration({ size }: { size: number }) {
-  const center = size / 2;
-  const radius = size * 0.4;
+type GenerationSnapshot = {
+  session: {
+    generationProgress: number;
+    generationStatus: "not_started" | "processing" | "completed" | "failed";
+    generationStage: string | null;
+    generationChecklist: {
+      calories: boolean;
+      carbs: boolean;
+      protein: boolean;
+      fats: boolean;
+      healthScore: boolean;
+    } | null;
+  };
+};
 
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
-    >
-      <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ position: "absolute" }}>
-        <Defs>
-          <LinearGradient id="plan-ring" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#f2d2df" />
-            <Stop offset="1" stopColor="#d9e7fb" />
-          </LinearGradient>
-        </Defs>
-        <Circle
-          cx={center}
-          cy={center}
-          r={radius}
-          fill="none"
-          stroke="url(#plan-ring)"
-          strokeWidth={size * 0.12}
-        />
-        {Array.from({ length: 10 }, (_, index) => {
-          const angle = (index * 36 - 90) * (Math.PI / 180);
-          const x = center + Math.cos(angle) * size * 0.31;
-          const y = center + Math.sin(angle) * size * 0.31;
-          return <Circle key={index} cx={x} cy={y} r={size * 0.009} fill="#211c25" />;
-        })}
-      </Svg>
-      <View className="items-center justify-center">
-        <IconHeartFilled
-          color="#e66b7b"
-          size={size * 0.09}
-          style={{ marginBottom: -size * 0.015 }}
-        />
-        <IconHandFinger color="#211c25" size={size * 0.34} strokeWidth={1.2} />
-      </View>
-    </View>
-  );
-}
+const checklistItems = [
+  ["calories", "Calories"],
+  ["carbs", "Carbs"],
+  ["protein", "Protein"],
+  ["fats", "Fats"],
+  ["healthScore", "Health score"],
+] as const;
 
 export default function GeneratingPlanScreen() {
-  const { width, height } = useWindowDimensions();
-  const illustrationSize = Math.min(width - 72, height * 0.42, 340);
+  const { sessionId: rawSessionId } = useLocalSearchParams<{
+    sessionId?: string | string[];
+  }>();
+  const sessionId = Array.isArray(rawSessionId)
+    ? rawSessionId[0]
+    : rawSessionId;
+  const { width } = useWindowDimensions();
+  const [snapshot, setSnapshot] = useState<GenerationSnapshot | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const progress = snapshot?.session.generationProgress ?? 0;
+  const generationFailed = snapshot?.session.generationStatus === "failed";
+
+  useEffect(() => {
+    if (!sessionId) return;
+    let cancelled = false;
+    let timeout: ReturnType<typeof setTimeout>;
+
+    const poll = async () => {
+      try {
+        const response = await fetch(`/api/onboarding/sessions/${sessionId}`);
+        const next = (await response.json()) as GenerationSnapshot & {
+          error?: string;
+        };
+        if (!response.ok)
+          throw new Error(next.error ?? "Could not load generation progress.");
+        if (cancelled) return;
+        setSnapshot(next);
+        if (
+          next.session.generationStatus === "processing" ||
+          next.session.generationStatus === "not_started"
+        ) {
+          timeout = setTimeout(poll, 650);
+        }
+      } catch (cause) {
+        if (cancelled) return;
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Could not load generation progress.",
+        );
+      }
+    };
+
+    const start = async () => {
+      try {
+        void poll();
+        const response = await fetch(
+          `/api/onboarding/sessions/${sessionId}/generate`,
+          { method: "POST" },
+        );
+        const result = (await response.json()) as { error?: string };
+        if (!response.ok && response.status !== 202) {
+          throw new Error(result.error ?? "Could not generate your plan.");
+        }
+      } catch (cause) {
+        if (cancelled) return;
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Could not generate your plan.",
+        );
+      }
+    };
+
+    void start();
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+    };
+  }, [attempt, sessionId]);
+
+  useEffect(() => {
+    if (!sessionId || snapshot?.session.generationStatus !== "completed")
+      return;
+    const timeout = setTimeout(() => {
+      router.replace({
+        pathname: "/(onboarding)/step-7",
+        params: { sessionId },
+      } as Href);
+    }, 700);
+    return () => clearTimeout(timeout);
+  }, [sessionId, snapshot?.session.generationStatus]);
+
+  const displayError =
+    error ??
+    (!sessionId
+      ? "Your onboarding session is missing. Please go back and try again."
+      : null);
+  const currentStage = generationFailed
+    ? "Generation failed"
+    : (snapshot?.session.generationStage ?? "Preparing your plan...");
 
   return (
-    <OnboardingFrame
-      onContinue={() => router.push("/(onboarding)/step-7")}
-      progress={6.8 / 7}
-    >
-      <View className="flex-1 items-center justify-center pb-8">
-        <PlanIllustration size={illustrationSize} />
+    <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
+      <StatusBar style="dark" />
+      <View className="flex-1 justify-center px-6 pb-6 pt-8">
+        <Text className="text-center text-[72px] font-bold leading-[82px] tracking-[-3px] text-foreground">
+          {progress}%
+        </Text>
+        <Text
+          className="mt-8 text-center text-[36px] font-semibold leading-[44px] tracking-[-1px] text-foreground"
+          style={{ fontSize: width < 380 ? 32 : 36 }}
+        >
+          We&apos;re setting everything up for you
+        </Text>
 
-        <View className="mt-7 flex-row items-center">
-          <IconCircleCheckFilled color="#e99b69" size={36} />
-          <Text className="ml-3 text-[26px] font-medium text-foreground">
-            All done!
+        <View
+          className="mt-8 h-4 overflow-hidden rounded-full bg-secondary"
+          accessibilityRole="progressbar"
+          accessibilityLabel={`Plan generation ${progress} percent`}
+          accessibilityValue={{ min: 0, max: 100, now: progress }}
+        >
+          <View
+            className="h-full rounded-full"
+            style={{
+              width: `${Math.max(0, Math.min(100, progress))}%`,
+              backgroundColor: "#dd6d7b",
+            }}
+          />
+        </View>
+        <Text className="mt-5 min-h-7 text-center text-[20px] text-muted-foreground">
+          {currentStage}
+        </Text>
+
+        <View className="mt-12 rounded-[28px] bg-secondary px-5 py-6">
+          <Text className="mb-5 text-[22px] font-bold text-foreground">
+            Daily recommendation for
           </Text>
+          <View className="gap-3">
+            {checklistItems.map(([key, label]) => {
+              const complete =
+                snapshot?.session.generationChecklist?.[key] ?? false;
+              return (
+                <View key={key} className="min-h-11 flex-row items-center">
+                  <Text className="flex-1 text-[20px] text-card-foreground">
+                    • {label}
+                  </Text>
+                  <View
+                    className={`h-9 w-9 items-center justify-center rounded-full ${complete ? "bg-foreground" : "border-2 border-border"}`}
+                  >
+                    {complete && (
+                      <IconCheck color="#ffffff" size={22} strokeWidth={2.5} />
+                    )}
+                  </View>
+                </View>
+              );
+            })}
+          </View>
         </View>
 
-        <Text className="mt-8 px-1 text-center text-[38px] font-bold leading-[44px] tracking-[-1px] text-foreground">
-          Time to generate your custom plan!
-        </Text>
+        {displayError && (
+          <View className="mt-6 items-center">
+            <Text
+              accessibilityRole="alert"
+              className="text-center text-[15px] text-muted-foreground"
+            >
+              {displayError}
+            </Text>
+            {sessionId && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setError(null);
+                  setSnapshot(null);
+                  setAttempt((value) => value + 1);
+                }}
+                className="mt-3 min-h-11 justify-center px-4"
+              >
+                <Text className="font-semibold text-foreground">Try again</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+        {!error && progress === 0 && (
+          <ActivityIndicator
+            className="mt-4"
+            accessibilityLabel="Preparing your plan"
+          />
+        )}
       </View>
-    </OnboardingFrame>
+    </SafeAreaView>
   );
 }

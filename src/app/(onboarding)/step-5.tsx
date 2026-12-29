@@ -4,24 +4,22 @@ import {
   IconGenderThird,
 } from "@tabler/icons-react-native";
 import { router } from "expo-router";
-import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
   OnboardingFrame,
   OnboardingTitle,
 } from "../../components/onboarding/OnboardingFrame";
+import { useOnboarding, type Sex } from "../../components/onboarding/OnboardingContext";
 
 const sexOptions = ["Male", "Female", "Others"] as const;
-type Sex = (typeof sexOptions)[number];
-
 export default function SexScreen() {
-  const [selectedSex, setSelectedSex] = useState<Sex | null>(null);
+  const { sex, setSex } = useOnboarding();
 
   return (
     <OnboardingFrame
       onContinue={() => router.push("/(onboarding)/step-6")}
       progress={5 / 7}
-      continueDisabled={selectedSex === null}
+      continueDisabled={sex === null}
     >
       <OnboardingTitle subtitle="We use this to make your daily calorie estimate more accurate.">
         What is your sex?
@@ -33,7 +31,8 @@ export default function SexScreen() {
         className="mt-12 gap-3"
       >
         {sexOptions.map((option) => {
-          const isSelected = selectedSex === option;
+          const selectedValue: Sex = option === "Male" ? "male" : option === "Female" ? "female" : "other";
+          const isSelected = sex === selectedValue;
           const GenderIcon =
             option === "Male"
               ? IconGenderMale
@@ -46,7 +45,7 @@ export default function SexScreen() {
               key={option}
               accessibilityRole="radio"
               accessibilityState={{ selected: isSelected }}
-              onPress={() => setSelectedSex(option)}
+              onPress={() => setSex(selectedValue)}
               className={`min-h-[70px] flex-row items-center rounded-[16px] border-2 bg-card px-[17px] active:opacity-80 ${isSelected ? "border-primary" : "border-border"}`}
             >
               <View className="h-11 w-11 items-center justify-center rounded-full bg-secondary">

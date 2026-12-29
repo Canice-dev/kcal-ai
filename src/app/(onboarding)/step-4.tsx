@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import {
   FlatList,
   type NativeScrollEvent,
@@ -11,6 +11,7 @@ import {
   OnboardingFrame,
   OnboardingTitle,
 } from "../../components/onboarding/OnboardingFrame";
+import { useOnboarding } from "../../components/onboarding/OnboardingContext";
 
 const MIN_AGE = 13;
 const MAX_AGE = 100;
@@ -23,7 +24,7 @@ function getItemLayout(_: ArrayLike<number> | null | undefined, index: number) {
 }
 
 export default function AgeScreen() {
-  const [age, setAge] = useState(25);
+  const { age, setAge } = useOnboarding();
   const handleScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const index = Math.max(
@@ -35,7 +36,7 @@ export default function AgeScreen() {
       );
       setAge(ages[index]);
     },
-    [],
+    [setAge],
   );
 
   const renderAge = useCallback(
@@ -77,7 +78,7 @@ export default function AgeScreen() {
             decelerationRate="fast"
             getItemLayout={getItemLayout}
             initialNumToRender={9}
-            initialScrollIndex={25 - MIN_AGE}
+            initialScrollIndex={age - MIN_AGE}
             keyExtractor={(item) => String(item)}
             onMomentumScrollEnd={handleScroll}
             onScroll={handleScroll}

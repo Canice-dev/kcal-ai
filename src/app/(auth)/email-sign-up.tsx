@@ -1,6 +1,6 @@
-import { useSignUp } from "@clerk/expo";
+import { useAuth, useSignUp } from "@clerk/expo";
 import { IconArrowLeft, IconMailCheck } from "@tabler/icons-react-native";
-import { Link, router } from "expo-router";
+import { Link, router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme } from "nativewind";
 import { useState } from "react";
@@ -14,9 +14,15 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FloatingLabelInput } from "../../components/FloatingLabelInput";
 import { OtpInput } from "../../components/OtpInput";
+import { claimOnboardingSession } from "../../lib/onboarding";
 
 export default function EmailSignUpScreen() {
+  const { getToken } = useAuth();
   const { signUp, fetchStatus } = useSignUp();
+  const params = useLocalSearchParams<{ sessionId?: string | string[] }>();
+  const sessionId = Array.isArray(params.sessionId)
+    ? params.sessionId[0]
+    : params.sessionId;
   const { colorScheme } = useColorScheme();
   const foregroundColor = colorScheme === "dark" ? "#F7F6FA" : "#111013";
   const [name, setName] = useState("");
@@ -75,7 +81,8 @@ export default function EmailSignUpScreen() {
         setError(finalized.error.message);
         return;
       }
-      router.replace("/home");
+      await claimOnboardingSession(sessionId, getToken);
+      router.replace("/(tabs)");
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -199,7 +206,10 @@ export default function EmailSignUpScreen() {
                   Already have an account?
                 </Text>
                 <Link
-                  href="/(auth)/email-sign-in"
+                  href={{
+                    pathname: "/(auth)/email-sign-in",
+                    params: sessionId ? { sessionId } : {},
+                  }}
                   className="text-base font-bold text-foreground"
                 >
                   Sign in

@@ -1,5 +1,9 @@
 # Welcome to your Expo app 👋
 
+## Follow-up
+
+- [ ] Implement and verify Google and Apple OAuth sign-in and sign-up in Clerk, then replace the “Coming soon” alerts. Email authentication is available now.
+
 ## Clerk users and Neon
 
 The PostgreSQL `users` table stores each Clerk user by Clerk's stable user ID. Apply the schema with `npm run db:migrate` after setting `DATABASE_URL` in `.env`.
