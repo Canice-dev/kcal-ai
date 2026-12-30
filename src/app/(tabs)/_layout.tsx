@@ -135,13 +135,6 @@ function AndroidTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
     >
       <View
         className="h-16 flex-1 flex-row items-center rounded-full bg-card p-1"
-        style={{
-          elevation: 10,
-          shadowColor: colors.primary,
-          shadowOffset: { width: 0, height: 8 },
-          shadowOpacity: 0.14,
-          shadowRadius: 16,
-        }}
       >
         {tabs.map(({ route, label, Icon, ActiveIcon }) => {
           const selected = state.routes[state.index]?.name === route;
