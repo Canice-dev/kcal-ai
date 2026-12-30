@@ -1,7 +1,7 @@
 import { verifyToken } from "@clerk/backend";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../db/client";
-import { nutritionPlans, onboardingSessions, users } from "../../db/schema";
+import { foodLogs, nutritionPlans, onboardingSessions, users } from "../../db/schema";
 
 export async function GET(request: Request) {
   const secretKey = process.env.CLERK_SECRET_KEY;
@@ -22,11 +22,32 @@ export async function GET(request: Request) {
   }
 
   try {
+    const requestedDate = new URL(request.url).searchParams.get("date");
+    const today = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)
+      ? requestedDate
+      : new Date().toISOString().slice(0, 10);
     const [user] = await db
       .select({ name: users.name })
       .from(users)
       .where(eq(users.clerkUserId, clerkUserId))
       .limit(1);
+
+    const [consumed] = await db
+      .select({
+        calories: sql<number>`coalesce(sum(${foodLogs.calories}), 0)::float8`,
+        proteinGrams: sql<number>`coalesce(sum(${foodLogs.proteinGrams}), 0)::float8`,
+        carbsGrams: sql<number>`coalesce(sum(${foodLogs.carbsGrams}), 0)::float8`,
+        fatGrams: sql<number>`coalesce(sum(${foodLogs.fatGrams}), 0)::float8`,
+      })
+      .from(foodLogs)
+      .where(and(eq(foodLogs.clerkUserId, clerkUserId), eq(foodLogs.logDate, today)));
+
+    const recentItems = await db
+      .select({ id: foodLogs.id, name: foodLogs.name, calories: foodLogs.calories })
+      .from(foodLogs)
+      .where(and(eq(foodLogs.clerkUserId, clerkUserId), eq(foodLogs.logDate, today)))
+      .orderBy(desc(foodLogs.loggedAt))
+      .limit(5);
 
     const [result] = await db
       .select({
@@ -45,8 +66,8 @@ export async function GET(request: Request) {
     return Response.json({
       name: user?.name ?? null,
       plan: result ?? null,
-      consumed: { calories: 0, proteinGrams: 0, carbsGrams: 0, fatGrams: 0 },
-      recentItems: [],
+      consumed,
+      recentItems,
     });
   } catch (error) {
     console.error("Could not load dashboard data:", error);

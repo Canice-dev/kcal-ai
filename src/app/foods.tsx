@@ -7,6 +7,7 @@ import {
   IconPlus,
   IconX,
 } from "@tabler/icons-react-native";
+import { useAuth } from "@clerk/expo";
 import { router } from "expo-router";
 import { useColorScheme } from "nativewind";
 import { useEffect, useMemo, useState } from "react";
@@ -67,6 +68,7 @@ function amount(value: number, multiplier: number) {
 
 export default function FoodsScreen() {
   const insets = useSafeAreaInsets();
+  const { getToken } = useAuth();
   const { colorScheme } = useColorScheme();
   const dark = colorScheme === "dark";
   const [foods, setFoods] = useState<Food[]>([]);
@@ -79,6 +81,7 @@ export default function FoodsScreen() {
   const [macroPage, setMacroPage] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -134,6 +137,52 @@ export default function FoodsScreen() {
     setFactsExpanded(true);
     setMacroPage(0);
     Keyboard.dismiss();
+  };
+
+  const logSelectedFood = async () => {
+    if (!selectedFood || saving) return;
+    if (multiplier <= 0) {
+      Alert.alert("Check the serving amount", "Enter a serving amount greater than zero.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const token = await getToken();
+      if (!token) throw new Error("Sign in to log food.");
+      const today = new Date();
+      const logDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+      const response = await fetch("/api/food-logs", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          foodId: selectedFood.id,
+          name: selectedFood.name,
+          servings: multiplier,
+          calories: selectedFood.calories * multiplier,
+          proteinGrams: selectedFood.protein * multiplier,
+          carbsGrams: selectedFood.carbs * multiplier,
+          fatGrams: selectedFood.fat * multiplier,
+          logDate,
+        }),
+      });
+      const payload = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(payload.error || "Could not log this food.");
+      setSelectedFood(null);
+      Alert.alert("Food logged", `${selectedFood.name} was added to today's diary.`, [
+        { text: "Done", onPress: () => router.back() },
+      ]);
+    } catch (requestError) {
+      Alert.alert(
+        "Could not log food",
+        requestError instanceof Error ? requestError.message : "Please try again.",
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -600,11 +649,13 @@ export default function FoodsScreen() {
             >
               <Pressable
                 accessibilityRole="button"
-                onPress={() => setSelectedFood(null)}
-                className="min-h-12 items-center justify-center rounded-full bg-primary"
+                accessibilityState={{ disabled: saving, busy: saving }}
+                disabled={saving}
+                onPress={() => void logSelectedFood()}
+                className={`min-h-12 items-center justify-center rounded-full bg-primary ${saving ? "opacity-60" : ""}`}
               >
                 <Text className="text-[15px] font-semibold text-primary-foreground">
-                  Log
+                  {saving ? "Logging…" : "Log"}
                 </Text>
               </Pressable>
             </View>

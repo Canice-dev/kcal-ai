@@ -5,9 +5,9 @@ import {
   IconFlame,
   IconPlus,
 } from "@tabler/icons-react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useColorScheme } from "nativewind";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -115,7 +115,9 @@ export default function HomeScreen() {
     try {
       const token = await getToken();
       if (!token) throw new Error("Sign in to load your dashboard.");
-      const response = await fetch("/api/dashboard", {
+      const now = new Date();
+      const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const response = await fetch(`/api/dashboard?date=${date}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const payload = (await response.json()) as Dashboard & { error?: string };
@@ -133,10 +135,11 @@ export default function HomeScreen() {
     }
   }, [getToken]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => void loadDashboard(), 0);
-    return () => clearTimeout(timer);
-  }, [loadDashboard]);
+  useFocusEffect(
+    useCallback(() => {
+      void loadDashboard();
+    }, [loadDashboard]),
+  );
 
   const calories = dashboard?.consumed.calories ?? 0;
   const calorieTarget = dashboard?.plan?.dailyCalories ?? 0;
@@ -235,7 +238,7 @@ export default function HomeScreen() {
               <View className="min-h-[177px] flex-row items-center justify-between rounded-[23px] bg-card px-5 py-5">
                 <View className="flex-1">
                   <Text className="text-[31px] font-bold tracking-[-1px] text-foreground">
-                    {calories}
+                    {Math.round(calories)}
                     <Text className="text-[18px] font-medium text-muted-foreground">
                       {" "}
                       / {calorieTarget}
@@ -301,7 +304,7 @@ export default function HomeScreen() {
                         numberOfLines={1}
                         className="text-[14px] font-semibold text-foreground"
                       >
-                        {value}
+                        {Math.round(value)}
                         <Text className="text-[11px] text-muted-foreground">
                           {" "}
                           / {target}g
@@ -366,7 +369,7 @@ export default function HomeScreen() {
                     {item.name}
                   </Text>
                   <Text className="mt-1 text-[12px] text-muted-foreground">
-                    {item.calories} cal
+                    {Math.round(item.calories)} cal
                   </Text>
                 </View>
                 <IconDots color={dark ? "#9F9DA6" : "#6F6D75"} size={20} />

@@ -105,9 +105,32 @@ export const nutritionPlans = pgTable("nutrition_plans", {
     .notNull(),
 });
 
+/** A point-in-time nutrition snapshot for a food added to a user's diary. */
+export const foodLogs = pgTable(
+  "food_logs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    clerkUserId: text("clerk_user_id")
+      .notNull()
+      .references(() => users.clerkUserId, { onDelete: "cascade" }),
+    foodId: text("food_id").notNull(),
+    name: text("name").notNull(),
+    servings: real("servings").notNull(),
+    calories: real("calories").notNull(),
+    proteinGrams: real("protein_grams").notNull(),
+    carbsGrams: real("carbs_grams").notNull(),
+    fatGrams: real("fat_grams").notNull(),
+    logDate: text("log_date").notNull(),
+    loggedAt: timestamp("logged_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("food_logs_user_date_idx").on(table.clerkUserId, table.logDate)],
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type OnboardingSession = typeof onboardingSessions.$inferSelect;
 export type NewOnboardingSession = typeof onboardingSessions.$inferInsert;
 export type NutritionPlan = typeof nutritionPlans.$inferSelect;
 export type NewNutritionPlan = typeof nutritionPlans.$inferInsert;
+export type FoodLog = typeof foodLogs.$inferSelect;
+export type NewFoodLog = typeof foodLogs.$inferInsert;
