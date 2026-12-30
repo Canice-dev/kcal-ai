@@ -142,7 +142,6 @@ export default function HomeScreen() {
   const calorieTarget = dashboard?.plan?.dailyCalories ?? 0;
   const calorieProgress =
     calorieTarget > 0 ? Math.min(calories / calorieTarget, 1) : 0;
-  const firstName = dashboard?.name?.trim().split(/\s+/)[0];
 
   return (
     <View className="flex-1 bg-background">

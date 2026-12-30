@@ -5,10 +5,10 @@ import {
   IconDots,
   IconFlame,
   IconPlus,
-  IconSparkles,
   IconX,
 } from "@tabler/icons-react-native";
 import { router } from "expo-router";
+import { useColorScheme } from "nativewind";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -43,8 +43,22 @@ type Food = {
 };
 
 type FoodTab = "All" | "My foods" | "My meals" | "Saved foods";
+type MacroColor = "protein" | "carbs" | "fat" | "fiber";
 
 const FOOD_TABS: FoodTab[] = ["All", "My foods", "My meals", "Saved foods"];
+
+function macroColor(color: MacroColor) {
+  switch (color) {
+    case "protein":
+      return "bg-protein";
+    case "carbs":
+      return "bg-carbs";
+    case "fat":
+      return "bg-fat";
+    case "fiber":
+      return "bg-[#77a678]";
+  }
+}
 
 function amount(value: number, multiplier: number) {
   const scaled = value * multiplier;
@@ -53,6 +67,8 @@ function amount(value: number, multiplier: number) {
 
 export default function FoodsScreen() {
   const insets = useSafeAreaInsets();
+  const { colorScheme } = useColorScheme();
+  const dark = colorScheme === "dark";
   const [foods, setFoods] = useState<Food[]>([]);
   const [query, setQuery] = useState("");
   const [selectedFood, setSelectedFood] = useState<Food | null>(null);
@@ -123,9 +139,9 @@ export default function FoodsScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1 bg-white"
+      className="flex-1 bg-background"
     >
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={dark ? "light-content" : "dark-content"} />
 
       <FlatList
         data={filteredFoods}
@@ -146,11 +162,11 @@ export default function FoodsScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Go back"
                 onPress={() => router.back()}
-                className="h-11 w-11 items-center justify-center rounded-full bg-[#f0f0f1]"
+                className="h-12 w-12 items-center justify-center rounded-full bg-muted"
               >
-                <IconArrowLeft color="#17171B" size={20} />
+                <IconArrowLeft color={dark ? "#F7F6FA" : "#17171B"} size={22} />
               </Pressable>
-              <Text className="text-[15px] font-semibold text-[#17171b]">
+              <Text className="text-[18px] font-semibold text-foreground">
                 Log Food
               </Text>
               <View className="h-11 w-11" />
@@ -159,7 +175,7 @@ export default function FoodsScreen() {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerClassName="min-h-[39px] items-stretch gap-[23px] border-b border-[#ededf0] px-[21px]"
+              contentContainerClassName="min-h-[39px] items-stretch gap-[23px] border-b border-border"
             >
               {FOOD_TABS.map((tab) => (
                 <Pressable
@@ -170,18 +186,18 @@ export default function FoodsScreen() {
                   className="min-h-[39px] items-center justify-end"
                 >
                   <Text
-                    className={`pb-2 text-sm ${activeTab === tab ? "font-semibold text-[#17171b]" : "text-[#929198]"}`}
+                    className={`pb-2 text-base ${activeTab === tab ? "font-semibold text-foreground" : "text-muted-foreground"}`}
                   >
                     {tab}
                   </Text>
                   {activeTab === tab ? (
-                    <View className="h-0.5 w-[19px] rounded-full bg-[#17171b]" />
+                    <View className="h-0.5 w-[19px] rounded-full bg-foreground" />
                   ) : null}
                 </Pressable>
               ))}
             </ScrollView>
 
-            <View className="mx-5 mt-3">
+            <View className="mt-8">
               <FloatingLabelInput
                 accessibilityLabel="Describe what you ate"
                 autoCapitalize="none"
@@ -199,18 +215,18 @@ export default function FoodsScreen() {
                   onPress={() => setQuery("")}
                   className="absolute right-[7px] top-px h-[42px] w-9 items-center justify-center"
                 >
-                  <IconX color="#77747D" size={19} />
+                  <IconX color={dark ? "#9F9DA6" : "#77747D"} size={19} />
                 </Pressable>
               ) : null}
             </View>
 
-            <Text className="mx-[21px] mb-2 mt-[15px] text-sm font-semibold text-[#17171b]">
+            <Text className="mb-2 mt-[15px] text-base font-semibold text-foreground">
               {activeTab === "All" ? "Select from database" : activeTab}
             </Text>
           </View>
         }
         renderItem={({ item: food }) => (
-          <View className="min-h-[67px] flex-row items-center rounded-[17px] bg-[#f8f8fa] pl-4 pr-[11px]">
+          <View className="min-h-[67px] flex-row items-center rounded-[17px] bg-card pl-4 pr-[11px]">
             <Pressable
               accessibilityRole="button"
               onPress={() => openFood(food)}
@@ -218,14 +234,21 @@ export default function FoodsScreen() {
             >
               <Text
                 numberOfLines={1}
-                className="text-[13px] font-semibold text-[#17171b]"
+                className="text-[13px] font-semibold text-foreground"
               >
                 {food.name}
               </Text>
               <View className="mt-[5px] flex-row items-center gap-[6px]">
-                <IconFlame color="#8D8B93" size={16} strokeWidth={2} />
-                <Text numberOfLines={1} className="text-xs text-[#85838b]">
-                  {Math.round(food.calories)} cal · 100 g
+                <IconFlame
+                  color={dark ? "#9F9DA6" : "#8D8B93"}
+                  size={16}
+                  strokeWidth={2}
+                />
+                <Text
+                  numberOfLines={1}
+                  className="text-xs text-muted-foreground"
+                >
+                  {Math.round(food.calories)} cal
                 </Text>
               </View>
             </Pressable>
@@ -233,46 +256,53 @@ export default function FoodsScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Add ${food.name}`}
               onPress={() => openFood(food)}
-              className="h-[42px] w-[42px] items-center justify-center"
+              className="h-11 w-11 bg-primary-foreground rounded-full items-center justify-center"
             >
-              <IconPlus color="#111013" size={20} strokeWidth={1.8} />
+              <IconPlus
+                color={dark ? "#F7F6FA" : "#111013"}
+                size={20}
+                strokeWidth={1.8}
+              />
             </Pressable>
           </View>
         )}
         ListEmptyComponent={
           loading ? (
             <View className="flex-row items-center gap-[9px] p-[22px]">
-              <ActivityIndicator color="#19171D" size="small" />
-              <Text className="mt-[5px] text-[13px] leading-[19px] text-center text-[#77747d]">
+              <ActivityIndicator
+                color={dark ? "#F7F6FA" : "#19171D"}
+                size="small"
+              />
+              <Text className="mt-[5px] text-[13px] leading-[19px] text-center text-muted-foreground">
                 Loading foods…
               </Text>
             </View>
           ) : error ? (
             <View className="items-center justify-center px-7 py-6">
-              <Text className="text-base font-semibold text-[#17151a]">
+              <Text className="text-base font-semibold text-foreground">
                 Couldn’t load foods
               </Text>
-              <Text className="mt-[5px] text-center text-[13px] leading-[19px] text-[#77747d]">
+              <Text className="mt-[5px] text-center text-[13px] leading-[19px] text-muted-foreground">
                 {error}
               </Text>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.replace("/foods")}
-                className="mt-[15px] rounded-full bg-[#17151a] px-[22px] py-[10px]"
+                className="mt-[15px] rounded-full bg-primary px-[22px] py-[10px]"
               >
-                <Text className="text-[13px] font-semibold text-white">
+                <Text className="text-[13px] font-semibold text-primary-foreground">
                   Try again
                 </Text>
               </Pressable>
             </View>
           ) : (
             <View className="items-center justify-center px-7 py-6">
-              <Text className="text-base font-semibold text-[#17151a]">
+              <Text className="text-base font-semibold text-foreground">
                 {activeTab === "All"
                   ? "No foods found"
                   : `No ${activeTab.toLowerCase()} yet`}
               </Text>
-              <Text className="mt-[5px] text-center text-[13px] leading-[19px] text-[#77747d]">
+              <Text className="mt-[5px] text-center text-[13px] leading-[19px] text-muted-foreground">
                 {activeTab === "All"
                   ? "Try another name or a local food name."
                   : "Foods you save will show up here."}
@@ -282,32 +312,6 @@ export default function FoodsScreen() {
         }
       />
 
-      <View
-        className="border-t border-[#f3f2f4] bg-white px-5 pt-[10px]"
-        style={{ paddingBottom: Math.max(insets.bottom, 10) }}
-      >
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            Keyboard.dismiss();
-            if (filteredFoods.length > 0) openFood(filteredFoods[0]);
-            else
-              Alert.alert(
-                "No matching foods",
-                "Try a different description or choose a food from the database.",
-              );
-          }}
-          className="h-12 w-full items-center justify-center rounded-full border border-[#d9d8dc] active:opacity-65"
-        >
-          <View className="flex-row items-center justify-center gap-[9px]">
-            <IconSparkles color="#17151A" size={18} strokeWidth={1.8} />
-            <Text className="text-sm font-medium text-[#17171b]">
-              Generate results using AI
-            </Text>
-          </View>
-        </Pressable>
-      </View>
-
       <Modal
         animationType="slide"
         onRequestClose={() => setSelectedFood(null)}
@@ -315,20 +319,20 @@ export default function FoodsScreen() {
         visible={selectedFood !== null}
       >
         {selectedFood ? (
-          <View className="flex-1 bg-white">
+          <View className="flex-1 bg-background">
             <View
-              className="flex-row items-center justify-between border-b border-[#f0eef3] px-[18px] pb-3"
+              className="flex-row items-center justify-between border-b border-border px-[18px] pb-3"
               style={{ paddingTop: insets.top + 10 }}
             >
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Close food details"
                 onPress={() => setSelectedFood(null)}
-                className="h-11 w-11 items-center justify-center rounded-full bg-[#f0f0f1]"
+                className="h-11 w-11 items-center justify-center rounded-full bg-muted"
               >
-                <IconArrowLeft color="#151419" size={22} />
+                <IconArrowLeft color={dark ? "#F7F6FA" : "#151419"} size={22} />
               </Pressable>
-              <Text className="text-base font-semibold text-[#17151a]">
+              <Text className="text-base font-semibold text-foreground">
                 Selected food
               </Text>
               <Pressable
@@ -364,7 +368,7 @@ export default function FoodsScreen() {
                 }
                 className="h-11 w-11 items-center justify-center rounded-full"
               >
-                <IconDots color="#151419" size={21} />
+                <IconDots color={dark ? "#F7F6FA" : "#151419"} size={21} />
               </Pressable>
             </View>
 
@@ -373,11 +377,11 @@ export default function FoodsScreen() {
               contentContainerStyle={{ paddingBottom: 136 + insets.bottom }}
               keyboardShouldPersistTaps="handled"
             >
-              <Text className="text-[21px] font-bold leading-[27px] text-[#111013]">
+              <Text className="text-[21px] font-bold leading-[27px] text-foreground">
                 {selectedFood.name}
               </Text>
               <View className="mb-[10px] flex-row items-center justify-between">
-                <Text className="mt-[3px] flex-1 text-sm text-[#8a8790]">
+                <Text className="mt-[3px] flex-1 text-sm text-muted-foreground">
                   {selectedFood.localName || selectedFood.category}
                 </Text>
                 <Pressable
@@ -397,10 +401,12 @@ export default function FoodsScreen() {
                   className="h-[42px] w-[38px] items-center justify-center"
                 >
                   <IconBookmark
-                    color="#111013"
+                    color={dark ? "#F7F6FA" : "#111013"}
                     fill={
                       savedIds.includes(selectedFood.id)
-                        ? "#111013"
+                        ? dark
+                          ? "#F7F6FA"
+                          : "#111013"
                         : "transparent"
                     }
                     size={22}
@@ -408,26 +414,26 @@ export default function FoodsScreen() {
                 </Pressable>
               </View>
 
-              <Text className="text-[15px] font-semibold text-[#201e24]">
+              <Text className="text-[15px] font-semibold text-foreground">
                 Measurement
               </Text>
               <View className="mb-[22px] mt-[17px] flex-row">
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ selected: true }}
-                  className="min-w-[104px] items-center rounded-full bg-[#1b191f] px-[18px] py-[14px]"
+                  className="min-w-[104px] items-center rounded-full bg-primary px-[18px] py-[14px]"
                 >
-                  <Text className="text-sm font-medium text-white">
+                  <Text className="text-sm font-medium text-primary-foreground">
                     Serving · 100 g
                   </Text>
                 </Pressable>
               </View>
 
               <View className="mb-[39px] flex-row items-center justify-between">
-                <Text className="text-[15px] font-semibold text-[#201e24]">
+                <Text className="text-[15px] font-semibold text-foreground">
                   Number of Servings
                 </Text>
-                <View className="h-[42px] min-w-[116px] items-center justify-center rounded-[14px] border border-[#e5e4e8] px-[14px]">
+                <View className="h-[42px] min-w-[116px] items-center justify-center rounded-[14px] border border-border px-[14px]">
                   <TextInput
                     accessibilityLabel="Number of servings"
                     keyboardType="decimal-pad"
@@ -435,19 +441,25 @@ export default function FoodsScreen() {
                       setQuantity(value.replace(/[^\d.]/g, ""))
                     }
                     selectTextOnFocus
-                    className="min-w-[22px] p-0 text-center text-base font-semibold text-[#17151a]"
+                    className="min-w-[22px] p-0 text-center text-base font-semibold text-foreground"
                     value={quantity}
                   />
                 </View>
               </View>
 
-              <View className="mb-[9px] min-h-[76px] flex-row items-center rounded-[17px] border border-[#eceaf0] px-[15px]">
+              <View className="mb-[9px] min-h-[76px] flex-row items-center rounded-[17px] border border-border px-[15px]">
                 <View className="h-[43px] w-[31px] items-center justify-center">
-                  <IconFlame color="#111013" fill="#111013" size={22} />
+                  <IconFlame
+                    color={dark ? "#F7F6FA" : "#111013"}
+                    fill={dark ? "#F7F6FA" : "#111013"}
+                    size={22}
+                  />
                 </View>
                 <View className="ml-3 flex-1">
-                  <Text className="text-[11px] text-[#8a8790]">Calories</Text>
-                  <Text className="mt-px text-[25px] font-bold text-[#111013]">
+                  <Text className="text-[11px] text-muted-foreground">
+                    Calories
+                  </Text>
+                  <Text className="mt-px text-[25px] font-bold text-foreground">
                     {amount(selectedFood.calories, multiplier)}
                   </Text>
                 </View>
@@ -459,24 +471,24 @@ export default function FoodsScreen() {
                       {
                         label: "Protein",
                         value: selectedFood.protein,
-                        color: "#DE6969",
+                        color: "protein" as const,
                       },
                       {
                         label: "Carbs",
                         value: selectedFood.carbs,
-                        color: "#DE9A69",
+                        color: "carbs" as const,
                       },
                       {
                         label: "Fats",
                         value: selectedFood.fat,
-                        color: "#6998DE",
+                        color: "fat" as const,
                       },
                     ]
                   : [
                       {
                         label: "Fiber",
                         value: selectedFood.fiber,
-                        color: "#77A678",
+                        color: "fiber" as const,
                       },
                       {
                         label: "Sodium",
@@ -484,7 +496,7 @@ export default function FoodsScreen() {
                           selectedFood.facts?.find(
                             (fact) => fact.label === "Sodium",
                           )?.value ?? 0,
-                        color: "#6998DE",
+                        color: "fat" as const,
                       },
                       {
                         label: "Potassium",
@@ -492,26 +504,26 @@ export default function FoodsScreen() {
                           selectedFood.facts?.find(
                             (fact) => fact.label === "Potassium",
                           )?.value ?? 0,
-                        color: "#DE9A69",
+                        color: "carbs" as const,
                       },
                     ]
                 ).map((item) => (
                   <View
                     key={item.label}
-                    className="min-h-[61px] flex-1 justify-center rounded-[14px] border border-[#eceaf0] bg-white px-[9px]"
+                    className="min-h-[61px] flex-1 justify-center rounded-[14px] border border-border bg-card px-[9px]"
                   >
                     <View className="flex-row items-center gap-[5px]">
                       <View
-                        className={`h-2 w-2 rounded-full ${item.color === "#DE6969" ? "bg-[#de6969]" : item.color === "#DE9A69" ? "bg-[#de9a69]" : item.color === "#77A678" ? "bg-[#77a678]" : "bg-[#6998de]"}`}
+                        className={`h-2 w-2 rounded-full ${macroColor(item.color)}`}
                       />
                       <Text
                         numberOfLines={1}
-                        className="shrink text-[10px] text-[#8a8790]"
+                        className="shrink text-[10px] text-muted-foreground"
                       >
                         {item.label}
                       </Text>
                     </View>
-                    <Text className="ml-[13px] mt-[3px] text-[15px] font-semibold text-[#17151a]">
+                    <Text className="ml-[13px] mt-[3px] text-[15px] font-semibold text-foreground">
                       {amount(item.value, multiplier)}
                       {item.label === "Sodium" || item.label === "Potassium"
                         ? " mg"
@@ -527,7 +539,7 @@ export default function FoodsScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`Nutrition page ${page + 1}`}
                     onPress={() => setMacroPage(page)}
-                    className={`h-2 w-2 rounded-full ${macroPage === page ? "bg-[#111013]" : "bg-[#d8d7dc]"}`}
+                    className={`h-2 w-2 rounded-full ${macroPage === page ? "bg-primary" : "bg-border"}`}
                   />
                 ))}
               </View>
@@ -538,11 +550,11 @@ export default function FoodsScreen() {
                 onPress={() => setFactsExpanded((expanded) => !expanded)}
                 className="mb-[9px] flex-row items-center justify-between"
               >
-                <Text className="text-[15px] font-semibold text-[#17151a]">
+                <Text className="text-[15px] font-semibold text-foreground">
                   Other nutrition facts
                 </Text>
                 <IconChevronDown
-                  color="#17151A"
+                  color={dark ? "#F7F6FA" : "#17151A"}
                   size={19}
                   style={
                     factsExpanded
@@ -557,41 +569,41 @@ export default function FoodsScreen() {
                     selectedFood.facts?.map((fact) => (
                       <View
                         key={fact.label}
-                        className="min-h-[42px] flex-row items-center justify-between rounded-[13px] border border-[#eceaf0] px-[14px]"
+                        className="min-h-[42px] flex-row items-center justify-between rounded-[13px] border border-border px-[14px]"
                       >
-                        <Text className="text-xs text-[#46434b]">
+                        <Text className="text-xs text-muted-foreground">
                           {fact.label}
                         </Text>
-                        <Text className="text-sm font-semibold text-[#17151a]">
+                        <Text className="text-sm font-semibold text-foreground">
                           {amount(fact.value, multiplier)}
                           {fact.unit}
                         </Text>
                       </View>
                     ))
                   ) : (
-                    <Text className="mt-[15px] text-[11px] leading-4 text-[#99969f]">
+                    <Text className="mt-[15px] text-[11px] leading-4 text-muted-foreground">
                       No additional nutrition values are available for this
                       food.
                     </Text>
                   )}
                 </View>
               ) : null}
-              <Text className="mt-[15px] text-[11px] leading-4 text-[#99969f]">
+              <Text className="mt-[15px] text-[11px] leading-4 text-muted-foreground">
                 Nutrition values are provided per 100 g by the Nigerian Foods
                 dataset.
               </Text>
             </ScrollView>
 
             <View
-              className="absolute bottom-0 left-0 right-0 border-t border-[#f0eef3] bg-white px-[27px] pt-[10px]"
+              className="absolute bottom-0 left-0 right-0 border-t border-border bg-background px-[27px] pt-[10px]"
               style={{ paddingBottom: Math.max(insets.bottom, 14) }}
             >
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setSelectedFood(null)}
-                className="min-h-12 items-center justify-center rounded-full bg-[#19171d]"
+                className="min-h-12 items-center justify-center rounded-full bg-primary"
               >
-                <Text className="text-[15px] font-semibold text-white">
+                <Text className="text-[15px] font-semibold text-primary-foreground">
                   Log
                 </Text>
               </Pressable>
