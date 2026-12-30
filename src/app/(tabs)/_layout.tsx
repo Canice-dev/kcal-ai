@@ -14,6 +14,7 @@ import {
 import { Tabs, type BottomTabBarProps } from "expo-router/js-tabs";
 import { NativeTabs } from "expo-router/native-tabs";
 import { useColorScheme } from "nativewind";
+import { router } from "expo-router";
 import { useState } from "react";
 import { Modal, Platform, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -83,7 +84,10 @@ function PlusAction({ inline = false }: { inline?: boolean }) {
               <Pressable
                 accessibilityRole="button"
                 key={label}
-                onPress={() => setVisible(false)}
+                onPress={() => {
+                  setVisible(false);
+                  if (label === "Food Database") router.push("/foods");
+                }}
                 className="h-24 w-[46%] items-center justify-center rounded-[18px] bg-card active:opacity-75"
               >
                 <View className="mb-[5px] h-[42px] w-[42px] items-center justify-center rounded-[18px] bg-muted">
