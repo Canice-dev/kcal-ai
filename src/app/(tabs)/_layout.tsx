@@ -87,7 +87,7 @@ function PlusAction({ inline = false }: { inline?: boolean }) {
                 onPress={() => {
                   setVisible(false);
                   if (label === "Food Database") router.push("/foods");
-                  if (label === "Scan food") router.push("/foods?scan=1");
+                  if (label === "Scan food") router.push("/scan");
                 }}
                 className="h-24 w-[46%] items-center justify-center rounded-[18px] bg-card active:opacity-75"
               >

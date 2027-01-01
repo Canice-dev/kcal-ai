@@ -1,11 +1,13 @@
 import { useAuth } from "@clerk/expo";
 import {
   IconApple,
-  IconDots,
+  IconCamera,
   IconFlame,
   IconPlus,
+  IconToolsKitchen3,
 } from "@tabler/icons-react-native";
 import { router, useFocusEffect } from "expo-router";
+import { Image } from "expo-image";
 import { useColorScheme } from "nativewind";
 import { useCallback, useState } from "react";
 import {
@@ -34,7 +36,16 @@ type Dashboard = {
     carbsGrams: number;
     fatGrams: number;
   };
-  recentItems: { id: string; name: string; calories: number }[];
+  recentItems: {
+    id: string;
+    name: string;
+    servings: number;
+    calories: number;
+    proteinGrams: number;
+    carbsGrams: number;
+    fatGrams: number;
+    imageUrl: string | null;
+  }[];
 };
 
 const MACROS = [
@@ -108,6 +119,7 @@ export default function HomeScreen() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [failedMealImageIds, setFailedMealImageIds] = useState<string[]>([]);
   const week = currentWeek();
 
   const loadDashboard = useCallback(async () => {
@@ -343,7 +355,7 @@ export default function HomeScreen() {
 
           <View className="mb-3 mt-8 flex-row items-center justify-between">
             <Text className="text-[18px] font-bold text-foreground">
-              Recently logged
+              Today&apos;s meals
             </Text>
             <Pressable
               onPress={() => router.push("/foods")}
@@ -357,13 +369,47 @@ export default function HomeScreen() {
 
           {dashboard?.recentItems.length ? (
             dashboard.recentItems.map((item) => (
-              <View
+              <Pressable
                 key={item.id}
+                accessibilityRole="button"
+                accessibilityLabel={`View nutrition for ${item.name}`}
+                onPress={() =>
+                  router.push({
+                    pathname: "/meal/[id]",
+                    params: {
+                      id: item.id,
+                      name: item.name,
+                      servings: String(item.servings),
+                      calories: String(item.calories),
+                      proteinGrams: String(item.proteinGrams),
+                      carbsGrams: String(item.carbsGrams),
+                      fatGrams: String(item.fatGrams),
+                      imageUrl: item.imageUrl ?? "",
+                    },
+                  })
+                }
                 className="mb-3 min-h-[76px] flex-row items-center rounded-[18px] bg-card px-4"
               >
-                <View className="mr-3 h-11 w-11 items-center justify-center rounded-full bg-secondary">
-                  <IconApple color={dark ? "#F7F6FA" : "#111013"} size={23} />
-                </View>
+                {item.imageUrl && !failedMealImageIds.includes(item.id) ? (
+                  <View className="mr-3 h-[54px] w-[54px] overflow-hidden rounded-[13px] bg-secondary">
+                    <Image
+                      accessibilityLabel={`${item.name} photo`}
+                      source={{ uri: item.imageUrl }}
+                      contentFit="cover"
+                      transition={150}
+                      onError={() =>
+                        setFailedMealImageIds((ids) =>
+                          ids.includes(item.id) ? ids : [...ids, item.id],
+                        )
+                      }
+                      style={{ height: 54, width: 54 }}
+                    />
+                  </View>
+                ) : (
+                  <View className="mr-3 h-[52px] w-[52px] items-center justify-center rounded-[13px] bg-secondary">
+                    <IconApple color={dark ? "#F7F6FA" : "#111013"} size={23} />
+                  </View>
+                )}
                 <View className="flex-1">
                   <Text className="text-[13px] font-semibold text-foreground">
                     {item.name}
@@ -372,32 +418,40 @@ export default function HomeScreen() {
                     {Math.round(item.calories)} cal
                   </Text>
                 </View>
-                <IconDots color={dark ? "#9F9DA6" : "#6F6D75"} size={20} />
-              </View>
+              </Pressable>
             ))
           ) : (
-            <Pressable
-              onPress={() => router.push("/foods")}
-              className="min-h-[92px] flex-row items-center rounded-[18px] bg-card px-4"
-            >
-              <View className="mr-3 h-11 w-11 items-center justify-center rounded-full bg-secondary">
-                <IconPlus color={dark ? "#F7F6FA" : "#111013"} size={21} />
-              </View>
-              <View className="flex-1">
-                <Text className="text-[14px] font-semibold text-foreground">
-                  Nothing logged today
+            <View>
+              <View className="items-center rounded-[20px] bg-[#F3F3F7] px-[18px] py-[22px]">
+                <View className="w-full flex-row items-center rounded-[16px] bg-white p-[12px]">
+                  <View className="h-[46px] w-[46px] items-center justify-center rounded-[12px] bg-[#F3F3F7]">
+                    <IconToolsKitchen3 color="#B4B4BC" size={22} />
+                  </View>
+                  <View className="ml-[12px] flex-1 gap-[7px]">
+                    <View className="h-[9px] w-full rounded-full bg-[#ECECEF]" />
+                    <View className="h-[9px] w-[60%] rounded-full bg-[#ECECEF]" />
+                  </View>
+                </View>
+                <Text className="mt-[16px] text-center text-[15px] leading-[20px] text-[#6E6E78]">
+                  Snap your first meal of the day and the numbers land here.
                 </Text>
-                <Text className="mt-1 text-[12px] text-muted-foreground">
-                  Add a meal to see it here
-                </Text>
               </View>
-              <Text className="text-[12px] font-semibold text-foreground">
-                Log food
-              </Text>
-            </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Scan food"
+                onPress={() => router.push("/scan")}
+                className="mt-3 min-h-[48px] flex-row items-center justify-center gap-2 self-center rounded-full bg-primary px-6"
+              >
+                <IconCamera color={dark ? "#111013" : "#FFFFFF"} size={18} />
+                <Text className="text-[14px] font-semibold text-primary-foreground">
+                  Scan a meal
+                </Text>
+              </Pressable>
+            </View>
           )}
         </View>
       </ScrollView>
+
     </View>
   );
 }

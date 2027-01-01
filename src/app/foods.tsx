@@ -1,19 +1,16 @@
+import { useAuth } from "@clerk/expo";
 import {
   IconArrowLeft,
   IconBookmark,
-  IconCamera,
   IconChevronDown,
   IconDots,
   IconFlame,
   IconPlus,
   IconX,
 } from "@tabler/icons-react-native";
-import { useAuth } from "@clerk/expo";
-import { CameraView, useCameraPermissions } from "expo-camera";
-import * as ImagePicker from "expo-image-picker";
-import { router, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import { useColorScheme } from "nativewind";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -73,11 +70,8 @@ function amount(value: number, multiplier: number) {
 export default function FoodsScreen() {
   const insets = useSafeAreaInsets();
   const { getToken } = useAuth();
-  const { scan } = useLocalSearchParams<{ scan?: string }>();
   const { colorScheme } = useColorScheme();
-  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const dark = colorScheme === "dark";
-  const cameraRef = useRef<CameraView>(null);
   const [foods, setFoods] = useState<Food[]>([]);
   const [query, setQuery] = useState("");
   const [selectedFood, setSelectedFood] = useState<Food | null>(null);
@@ -89,84 +83,6 @@ export default function FoodsScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [scanImage, setScanImage] = useState<{ uri: string; base64: string } | null>(null);
-  const [scanName, setScanName] = useState<string | null>(null);
-  const [scanBusy, setScanBusy] = useState(false);
-  const [scanError, setScanError] = useState<string | null>(null);
-  const [cameraVisible, setCameraVisible] = useState(false);
-  const [takingPhoto, setTakingPhoto] = useState(false);
-
-  const openCamera = useCallback(async () => {
-    if (!cameraPermission?.granted) {
-      const permission = await requestCameraPermission();
-      if (!permission.granted) {
-        setScanError("Camera access is needed to take a meal photo.");
-        return;
-      }
-    }
-    setScanError(null);
-    setCameraVisible(true);
-  }, [cameraPermission?.granted, requestCameraPermission]);
-
-  const chooseScanImage = async (source: "camera" | "gallery") => {
-    setScanError(null);
-    if (source === "camera") {
-      await openCamera();
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: false, quality: 0.7, base64: true });
-    if (!result.canceled && result.assets[0]?.base64) {
-      setScanImage({ uri: result.assets[0].uri, base64: result.assets[0].base64 });
-      setScanName(null);
-      setScanError(null);
-    }
-  };
-
-  const captureMealPhoto = async () => {
-    if (!cameraRef.current || takingPhoto) return;
-    setTakingPhoto(true);
-    try {
-      const photo = await cameraRef.current.takePictureAsync({ quality: 0.7, base64: true });
-      if (photo?.base64) {
-        setScanImage({ uri: photo.uri, base64: photo.base64 });
-        setScanName(null);
-        setScanError(null);
-        setCameraVisible(false);
-      }
-    } catch {
-      setScanError("Could not capture that photo. Please try again.");
-    } finally {
-      setTakingPhoto(false);
-    }
-  };
-
-  const scanMeal = async (estimate = false) => {
-    if (!scanImage || scanBusy) return;
-    setScanBusy(true);
-    setScanError(null);
-    try {
-      const response = await fetch("/api/food-scan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image: scanImage.base64, estimate }),
-      });
-      const payload = await response.json() as { food?: Food; identifiedName?: string; found?: boolean; error?: string };
-      if (!response.ok) throw new Error(payload.error || "Could not scan this photo.");
-      if (estimate && payload.food) {
-        openFood(payload.food);
-      } else if (payload.food) {
-        setScanName(null);
-        openFood(payload.food);
-      } else {
-        setScanName(payload.identifiedName ?? null);
-      }
-    } catch (requestError) {
-      setScanError(requestError instanceof Error ? requestError.message : "Could not scan this photo.");
-    } finally {
-      setScanBusy(false);
-    }
-  };
-
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -194,14 +110,6 @@ export default function FoodsScreen() {
       active = false;
     };
   }, []);
-
-  useEffect(() => {
-    if (scan !== "1") return;
-    const timer = setTimeout(() => {
-      void openCamera();
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [openCamera, scan]);
 
   const filteredFoods = useMemo(() => {
     if (activeTab === "My foods" || activeTab === "My meals") return [];
@@ -234,7 +142,10 @@ export default function FoodsScreen() {
   const logSelectedFood = async () => {
     if (!selectedFood || saving) return;
     if (multiplier <= 0) {
-      Alert.alert("Check the serving amount", "Enter a serving amount greater than zero.");
+      Alert.alert(
+        "Check the serving amount",
+        "Enter a serving amount greater than zero.",
+      );
       return;
     }
 
@@ -262,15 +173,20 @@ export default function FoodsScreen() {
         }),
       });
       const payload = (await response.json()) as { error?: string };
-      if (!response.ok) throw new Error(payload.error || "Could not log this food.");
+      if (!response.ok)
+        throw new Error(payload.error || "Could not log this food.");
       setSelectedFood(null);
-      Alert.alert("Food logged", `${selectedFood.name} was added to today's diary.`, [
-        { text: "Done", onPress: () => router.back() },
-      ]);
+      Alert.alert(
+        "Food logged",
+        `${selectedFood.name} was added to today's diary.`,
+        [{ text: "Done", onPress: () => router.back() }],
+      );
     } catch (requestError) {
       Alert.alert(
         "Could not log food",
-        requestError instanceof Error ? requestError.message : "Please try again.",
+        requestError instanceof Error
+          ? requestError.message
+          : "Please try again.",
       );
     } finally {
       setSaving(false);
@@ -359,44 +275,6 @@ export default function FoodsScreen() {
                   <IconX color={dark ? "#9F9DA6" : "#77747D"} size={19} />
                 </Pressable>
               ) : null}
-            </View>
-
-            <View className="mt-4 rounded-[18px] bg-card p-4">
-              <View className="flex-row items-center gap-3">
-                <View className="h-11 w-11 items-center justify-center rounded-full bg-muted">
-                  <IconCamera color={dark ? "#F7F6FA" : "#17171B"} size={22} />
-                </View>
-                <View className="flex-1">
-                  <Text className="text-sm font-semibold text-foreground">Scan a meal</Text>
-                  <Text className="mt-0.5 text-xs text-muted-foreground">We’ll check the food database first.</Text>
-                </View>
-              </View>
-              <View className="mt-3 flex-row gap-2">
-                <Pressable accessibilityRole="button" onPress={() => void chooseScanImage("camera")} className="flex-1 items-center rounded-full bg-primary py-3">
-                  <Text className="text-[13px] font-semibold text-primary-foreground">Take photo</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" onPress={() => void chooseScanImage("gallery")} className="flex-1 items-center rounded-full bg-muted py-3">
-                  <Text className="text-[13px] font-semibold text-foreground">Choose photo</Text>
-                </Pressable>
-              </View>
-              {scanImage ? (
-                <View className="mt-3">
-                  <Text className="text-xs text-muted-foreground">Photo ready. Scan to identify the meal.</Text>
-                  <Pressable disabled={scanBusy} accessibilityRole="button" onPress={() => void scanMeal()} className="mt-2 items-center rounded-full bg-primary py-3 disabled:opacity-50">
-                    {scanBusy ? <ActivityIndicator color={dark ? "#111013" : "#FFFFFF"} /> : <Text className="text-[13px] font-semibold text-primary-foreground">Identify food</Text>}
-                  </Pressable>
-                </View>
-              ) : null}
-              {scanName && !selectedFood ? (
-                <View className="mt-3 rounded-xl bg-muted p-3">
-                  <Text className="text-sm font-semibold text-foreground">{scanName} wasn’t found in the database.</Text>
-                  <Text className="mt-1 text-xs text-muted-foreground">You can ask AI to estimate nutrition per 100 g.</Text>
-                  <Pressable disabled={scanBusy} accessibilityRole="button" onPress={() => void scanMeal(true)} className="mt-3 items-center rounded-full bg-primary py-3 disabled:opacity-50">
-                    {scanBusy ? <ActivityIndicator color={dark ? "#111013" : "#FFFFFF"} /> : <Text className="text-[13px] font-semibold text-primary-foreground">Estimate nutrition</Text>}
-                  </Pressable>
-                </View>
-              ) : null}
-              {scanError ? <Text className="mt-3 text-xs text-destructive">{scanError}</Text> : null}
             </View>
 
             <Text className="mb-2 mt-[15px] text-base font-semibold text-foreground">
@@ -493,33 +371,6 @@ export default function FoodsScreen() {
 
       <Modal
         animationType="slide"
-        onRequestClose={() => setCameraVisible(false)}
-        presentationStyle="fullScreen"
-        visible={cameraVisible}
-      >
-        <View className="flex-1 bg-black">
-          <CameraView ref={cameraRef} facing="back" style={{ flex: 1 }} />
-          <View className="absolute left-0 right-0 top-0 flex-row items-center justify-between px-5" style={{ paddingTop: insets.top + 10 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close camera" onPress={() => setCameraVisible(false)} className="h-11 w-11 items-center justify-center rounded-full bg-black/45">
-              <IconX color="#FFFFFF" size={23} />
-            </Pressable>
-            <Text className="text-base font-semibold text-white">Scan a meal</Text>
-            <View className="h-11 w-11" />
-          </View>
-          <View className="absolute bottom-0 left-0 right-0 flex-row items-center justify-center gap-8 bg-black/35 px-6" style={{ paddingBottom: Math.max(insets.bottom, 20) + 20, paddingTop: 20 }}>
-            <Pressable accessibilityRole="button" onPress={() => { setCameraVisible(false); void chooseScanImage("gallery"); }} className="h-[54px] min-w-[98px] items-center justify-center rounded-full bg-white/20 px-5">
-              <Text className="text-sm font-semibold text-white">Gallery</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Capture meal photo" disabled={takingPhoto} onPress={() => void captureMealPhoto()} className="h-[76px] w-[76px] items-center justify-center rounded-full border-[5px] border-white disabled:opacity-60">
-              <View className="h-[58px] w-[58px] rounded-full bg-white" />
-            </Pressable>
-            <View className="min-w-[98px]" />
-          </View>
-        </View>
-      </Modal>
-
-      <Modal
-        animationType="slide"
         onRequestClose={() => setSelectedFood(null)}
         presentationStyle="pageSheet"
         visible={selectedFood !== null}
@@ -586,7 +437,11 @@ export default function FoodsScreen() {
               <Text className="text-[21px] font-bold leading-[27px] text-foreground">
                 {selectedFood.name}
               </Text>
-              {selectedFood.estimated ? <Text className="mt-1 text-xs font-medium text-muted-foreground">AI estimate · approximate nutrition per 100 g</Text> : null}
+              {selectedFood.estimated ? (
+                <Text className="mt-1 text-xs font-medium text-muted-foreground">
+                  AI estimate · approximate nutrition per 100 g
+                </Text>
+              ) : null}
               <View className="mb-[10px] flex-row items-center justify-between">
                 <Text className="mt-[3px] flex-1 text-sm text-muted-foreground">
                   {selectedFood.localName || selectedFood.category}

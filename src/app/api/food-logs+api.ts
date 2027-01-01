@@ -31,7 +31,17 @@ export async function POST(request: Request) {
     return Response.json({ error: "Food log data is invalid." }, { status: 400 });
   }
 
-  const { foodId, name, servings, calories, proteinGrams, carbsGrams, fatGrams, logDate } = body;
+  const {
+    foodId,
+    name,
+    servings,
+    calories,
+    proteinGrams,
+    carbsGrams,
+    fatGrams,
+    image,
+    logDate,
+  } = body;
   const numbers = [servings, calories, proteinGrams, carbsGrams, fatGrams];
   if (
     typeof foodId !== "string" || !foodId.trim() || foodId.length > 120 ||
@@ -41,6 +51,68 @@ export async function POST(request: Request) {
     !validLogDate(logDate)
   ) {
     return Response.json({ error: "Food log data is invalid." }, { status: 400 });
+  }
+
+  let imageUrl: string | null = null;
+  if (image !== undefined && image !== null) {
+    const privateKey = process.env.IMAGEKIT_PRIVATE_KEY;
+    if (!privateKey) {
+      return Response.json(
+        { error: "Meal photo storage is not configured." },
+        { status: 503 },
+      );
+    }
+    if (
+      typeof image !== "string" ||
+      image.length < 100 ||
+      image.length > 12_000_000 ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(image)
+    ) {
+      return Response.json({ error: "Meal photo is invalid." }, { status: 400 });
+    }
+
+    try {
+      const safeName = name
+        .trim()
+        .toLocaleLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 60) || "meal";
+      const uploadBody = new FormData();
+      uploadBody.append("file", `data:image/jpeg;base64,${image}`);
+      uploadBody.append("fileName", `${safeName}-${crypto.randomUUID()}.jpg`);
+      uploadBody.append("folder", "/kcal-ai/meals");
+
+      const uploadResponse = await fetch(
+        "https://upload.imagekit.io/api/v1/files/upload",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Basic ${btoa(`${privateKey}:`)}`,
+          },
+          body: uploadBody,
+          signal: AbortSignal.timeout(30_000),
+        },
+      );
+      const uploadResult = (await uploadResponse.json()) as {
+        url?: unknown;
+        message?: unknown;
+      };
+      if (!uploadResponse.ok || typeof uploadResult.url !== "string") {
+        console.error("ImageKit meal upload failed:", uploadResult.message);
+        return Response.json(
+          { error: "Could not store the meal photo. Please try again." },
+          { status: 502 },
+        );
+      }
+      imageUrl = uploadResult.url;
+    } catch (error) {
+      console.error("ImageKit meal upload failed:", error);
+      return Response.json(
+        { error: "Could not store the meal photo. Please try again." },
+        { status: 502 },
+      );
+    }
   }
 
   try {
@@ -55,6 +127,7 @@ export async function POST(request: Request) {
         proteinGrams: Number(proteinGrams),
         carbsGrams: Number(carbsGrams),
         fatGrams: Number(fatGrams),
+        imageUrl,
         logDate,
       })
       .returning({ id: foodLogs.id, name: foodLogs.name, calories: foodLogs.calories });

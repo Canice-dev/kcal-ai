@@ -43,7 +43,16 @@ export async function GET(request: Request) {
       .where(and(eq(foodLogs.clerkUserId, clerkUserId), eq(foodLogs.logDate, today)));
 
     const recentItems = await db
-      .select({ id: foodLogs.id, name: foodLogs.name, calories: foodLogs.calories })
+      .select({
+        id: foodLogs.id,
+        name: foodLogs.name,
+        servings: foodLogs.servings,
+        calories: foodLogs.calories,
+        proteinGrams: foodLogs.proteinGrams,
+        carbsGrams: foodLogs.carbsGrams,
+        fatGrams: foodLogs.fatGrams,
+        imageUrl: foodLogs.imageUrl,
+      })
       .from(foodLogs)
       .where(and(eq(foodLogs.clerkUserId, clerkUserId), eq(foodLogs.logDate, today)))
       .orderBy(desc(foodLogs.loggedAt))

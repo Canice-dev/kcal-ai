@@ -10,10 +10,26 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-export const onboardingGoal = pgEnum("onboarding_goal", ["lose", "maintain", "gain"]);
-export const onboardingSex = pgEnum("onboarding_sex", ["male", "female", "other"]);
-export const activityLevel = pgEnum("activity_level", ["sedentary", "moderate", "very_active"]);
-export const weightChangePace = pgEnum("weight_change_pace", ["gentle", "steady", "faster"]);
+export const onboardingGoal = pgEnum("onboarding_goal", [
+  "lose",
+  "maintain",
+  "gain",
+]);
+export const onboardingSex = pgEnum("onboarding_sex", [
+  "male",
+  "female",
+  "other",
+]);
+export const activityLevel = pgEnum("activity_level", [
+  "sedentary",
+  "moderate",
+  "very_active",
+]);
+export const weightChangePace = pgEnum("weight_change_pace", [
+  "gentle",
+  "steady",
+  "faster",
+]);
 export const planGenerationStatus = pgEnum("plan_generation_status", [
   "not_started",
   "processing",
@@ -79,7 +95,9 @@ export const onboardingSessions = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (table) => [index("onboarding_sessions_clerk_user_id_idx").on(table.clerkUserId)],
+  (table) => [
+    index("onboarding_sessions_clerk_user_id_idx").on(table.clerkUserId),
+  ],
 );
 
 /** Structured recommendations rendered by the final plan screen. */
@@ -120,10 +138,15 @@ export const foodLogs = pgTable(
     proteinGrams: real("protein_grams").notNull(),
     carbsGrams: real("carbs_grams").notNull(),
     fatGrams: real("fat_grams").notNull(),
+    imageUrl: text("image_url"),
     logDate: text("log_date").notNull(),
-    loggedAt: timestamp("logged_at", { withTimezone: true }).defaultNow().notNull(),
+    loggedAt: timestamp("logged_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
-  (table) => [index("food_logs_user_date_idx").on(table.clerkUserId, table.logDate)],
+  (table) => [
+    index("food_logs_user_date_idx").on(table.clerkUserId, table.logDate),
+  ],
 );
 
 export type User = typeof users.$inferSelect;
