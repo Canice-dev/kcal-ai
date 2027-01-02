@@ -1,4 +1,8 @@
-import { IconArrowLeft, IconApple, IconFlame } from "@tabler/icons-react-native";
+import {
+  IconApple,
+  IconArrowLeft,
+  IconFlame,
+} from "@tabler/icons-react-native";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useColorScheme } from "nativewind";
@@ -63,7 +67,9 @@ export default function MealDetailsScreen() {
             <View className="h-[280px] w-full items-center justify-center bg-muted">
               <IconApple color={dark ? "#F7F6FA" : "#111013"} size={46} />
               <Text className="mt-3 text-sm text-muted-foreground">
-                {imageFailed ? "Meal photo unavailable" : "No photo saved for this meal"}
+                {imageFailed
+                  ? "Meal photo unavailable"
+                  : "No photo saved for this meal"}
               </Text>
             </View>
           )}

@@ -1,13 +1,13 @@
 import { useAuth } from "@clerk/expo";
 import {
   IconApple,
-  IconCamera,
+  IconCameraFilled,
   IconFlame,
   IconPlus,
   IconToolsKitchen3,
 } from "@tabler/icons-react-native";
-import { router, useFocusEffect } from "expo-router";
 import { Image } from "expo-image";
+import { router, useFocusEffect } from "expo-router";
 import { useColorScheme } from "nativewind";
 import { useCallback, useState } from "react";
 import {
@@ -422,18 +422,21 @@ export default function HomeScreen() {
             ))
           ) : (
             <View>
-              <View className="items-center rounded-[20px] bg-[#F3F3F7] px-[18px] py-[22px]">
-                <View className="w-full flex-row items-center rounded-[16px] bg-white p-[12px]">
-                  <View className="h-[46px] w-[46px] items-center justify-center rounded-[12px] bg-[#F3F3F7]">
-                    <IconToolsKitchen3 color="#B4B4BC" size={22} />
+              <View className="items-center rounded-[20px] bg-secondary px-[18px] py-[22px]">
+                <View className="w-full flex-row items-center rounded-[16px] bg-card p-[12px]">
+                  <View className="h-[46px] w-[46px] items-center justify-center rounded-[12px] bg-muted">
+                    <IconToolsKitchen3
+                      color={dark ? "#9F9DA6" : "#6F6D75"}
+                      size={22}
+                    />
                   </View>
                   <View className="ml-[12px] flex-1 gap-[7px]">
-                    <View className="h-[9px] w-full rounded-full bg-[#ECECEF]" />
-                    <View className="h-[9px] w-[60%] rounded-full bg-[#ECECEF]" />
+                    <View className="h-[9px] w-full rounded-full bg-border" />
+                    <View className="h-[9px] w-[60%] rounded-full bg-border" />
                   </View>
                 </View>
-                <Text className="mt-[16px] text-center text-[15px] leading-[20px] text-[#6E6E78]">
-                  Snap your first meal of the day and the numbers land here.
+                <Text className="mt-[16px] text-center text-[15px] leading-[20px] text-muted-foreground">
+                  Add your first meal of the day.
                 </Text>
               </View>
               <Pressable
@@ -442,7 +445,10 @@ export default function HomeScreen() {
                 onPress={() => router.push("/scan")}
                 className="mt-3 min-h-[48px] flex-row items-center justify-center gap-2 self-center rounded-full bg-primary px-6"
               >
-                <IconCamera color={dark ? "#111013" : "#FFFFFF"} size={18} />
+                <IconCameraFilled
+                  color={dark ? "#111013" : "#FFFFFF"}
+                  size={18}
+                />
                 <Text className="text-[14px] font-semibold text-primary-foreground">
                   Scan a meal
                 </Text>
@@ -451,7 +457,6 @@ export default function HomeScreen() {
           )}
         </View>
       </ScrollView>
-
     </View>
   );
 }

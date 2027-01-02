@@ -1,5 +1,5 @@
 import { verifyToken } from "@clerk/backend";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, lte, sql } from "drizzle-orm";
 import { db } from "../../db/client";
 import { foodLogs, nutritionPlans, onboardingSessions, users } from "../../db/schema";
 
@@ -42,6 +42,31 @@ export async function GET(request: Request) {
       .from(foodLogs)
       .where(and(eq(foodLogs.clerkUserId, clerkUserId), eq(foodLogs.logDate, today)));
 
+    const loggedDates = await db
+      .selectDistinct({ logDate: foodLogs.logDate })
+      .from(foodLogs)
+      .where(and(eq(foodLogs.clerkUserId, clerkUserId), lte(foodLogs.logDate, today)))
+      .orderBy(desc(foodLogs.logDate))
+      .limit(366);
+    const loggedDateSet = new Set(loggedDates.map(({ logDate }) => logDate));
+    const shiftDate = (date: string, amount: number) => {
+      const shifted = new Date(`${date}T00:00:00.000Z`);
+      shifted.setUTCDate(shifted.getUTCDate() + amount);
+      return shifted.toISOString().slice(0, 10);
+    };
+    const streakStart = loggedDateSet.has(today) ? today : shiftDate(today, -1);
+    let dayStreak = 0;
+    while (loggedDateSet.has(shiftDate(streakStart, -dayStreak))) dayStreak += 1;
+    const weekdayLabels = ["S", "M", "T", "W", "T", "F", "S"];
+    const weekDays = Array.from({ length: 7 }, (_, index) => {
+      const date = shiftDate(today, index - 6);
+      const dayOfWeek = new Date(`${date}T00:00:00.000Z`).getUTCDay();
+      return {
+        label: weekdayLabels[dayOfWeek],
+        logged: loggedDateSet.has(date),
+      };
+    });
+
     const recentItems = await db
       .select({
         id: foodLogs.id,
@@ -77,6 +102,8 @@ export async function GET(request: Request) {
       plan: result ?? null,
       consumed,
       recentItems,
+      dayStreak,
+      weekDays,
     });
   } catch (error) {
     console.error("Could not load dashboard data:", error);
